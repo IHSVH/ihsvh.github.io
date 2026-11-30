@@ -11189,6 +11189,10 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
   bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+(?:Hang\\s+)?(?:Power\\s+)?Cleans?', 'i'), 'Barbell Hang Power Clean', 'Hang Clean');
   bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+Thrusters?', 'i'), 'Barbell Thrusters', 'Overhead Squat');
   bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+Front Squats?', 'i'), 'Barbell Front Squats', 'Front Squat');
+  if (liftKey === 'Strict Press' && new RegExp(MOD_PRE + 'DB\\s+Strict Press', 'i').test(s)) {   // day's lift is already pressing: keep movements diverse
+    s = s.replace(new RegExp(MOD_PRE + 'DB\\s+Strict Press', 'i'), 'Handle Push-Ups').replace(/\s*\((?:You Choose[^)]*)\)/i, '');
+    flags.judgment = true; s += ' \u2020'; swapped = true;
+  }
   bar(new RegExp(MOD_PRE + 'DB\\s+Strict Press', 'i'), 'Barbell Strict Press', 'Strict Press');
   bar(new RegExp(MOD_PRE + 'DB\\s+Floor Press', 'i'), 'Barbell Floor Press', 'Bench Press');
   bar(new RegExp(MOD_PRE + 'DB\\s+(?:Crush Grip\\s+)?Bench Press', 'i'), 'Barbell Bench Press', 'Bench Press');
@@ -11230,7 +11234,7 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
   else if (/Single Arm\s+(?:DB\s+)?OH Carry/i.test(s)) s = s.replace(/Single Arm\s+(?:DB\s+)?OH Carry/i, 'Front-Rack, Sandbag or Yoke Carry') + J();
   if (/Handstand Walk/i.test(s)) s = 'Handstand Hold on Parallettes or Handles (scale time to stay clean)' + J();
   else if (/Handstand Push[- ]?Ups?/i.test(s)) s += ' (Parallettes or Handles)';
-  else if (/Push[- ]?Ups?/i.test(s) && s.indexOf('Parallettes') < 0) s += ' (Parallettes or Handles)';
+  else if (/Push[- ]?Ups?/i.test(s) && s.indexOf('Parallettes') < 0 && !/Handle Push/i.test(s)) s += ' (Parallettes or Handles)';
   s = s.replace(/(Strict\s+)?\b(Chest to Bar Pull Ups?|Pull Ups?|Chin Ups?|Toes to Bar|Bar Muscle Ups?|Ring Muscle Ups?|Muscle Ups?|Ring Dips?)\b/gi,
     (m, pre, mv) => (pre ? m : 'Strict ' + mv));
   return s;
