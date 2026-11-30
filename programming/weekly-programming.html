@@ -704,6 +704,16 @@ try {
   .block-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
   .mobility .block-label .dot { background: var(--accent); }
 
+  .mod-prep { margin: 0 0 0.75rem; }
+  .mod-prep summary {
+    cursor: pointer; font-family: 'Geist Mono', monospace; font-size: 0.65rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--gray-2); border: 1px solid var(--gray-2);
+    border-radius: 999px; padding: 0.3rem 0.8rem; display: inline-block; list-style: none;
+  }
+  .mod-prep summary::-webkit-details-marker { display: none; }
+  .mod-prep[open] summary { color: var(--ink); border-color: var(--ink); }
+  .mod-prep .prose { margin-top: 0.6rem; }
+  .mod-block.flipped .mod-prep { display: none; }
   .mod-block .mod-back { display: none; }
   .mod-block.flipped .mod-front { display: none; }
   .mod-block.flipped .mod-back { display: block; }
@@ -11267,8 +11277,15 @@ function modWod(day, week, loads, flags) {
   return out;
 }
 
-const MOD_ACC_ANKLE = ['Single-leg balance 3 × 30 s (eyes open → closed → pad)', 'Band eversion 3 × 15, slow',
-  'Single-leg calf raise 3 × 12 (3 s up / 3 s down)', 'Knee-to-wall 2 × 10 per side'];
+// Wrist prep (10 min before class; ankle work is covered by Pilates). Daily part every Mon-Fri; class-day part Mon/Wed/Fri.
+const MOD_PREP_DAILY = [
+  'Wrist circles, then gentle flexion/extension stretches to a mild stretch (1 min)',
+  'Rotation hold, 3 sets: elbow bent 90\u00b0 at your ribs, thumb up, hammer held at the end of the handle. Quarter turn so the head points out to the side; hold it level 30 s. Rest, then head toward your belly, 30 s.',
+  'Flexor/extensor holds, 2 \u00d7 30 s each: press palm into the other hand, then the back of the hand. About half effort, no movement.'];
+const MOD_PREP_CLASS = [
+  'Weight shifts, 2 \u00d7 8: hands and knees (floor or parallettes), rock slowly forward and back, arms straight.',
+  'Parallette support hold, 2 \u00d7 15 s: hands on parallettes, feet on the floor.'];
+const MOD_PREP_RULE = 'Pain 2/10 or less and back to baseline by the next morning. Otherwise do the daily part only, at lower effort, and skip the compression items.';
 
 // Returns null outside the block / on Saturday, else { date, blockWeek, checkpoint, lines, loads }.
 function deriveModified(week, day) {
@@ -11288,13 +11305,6 @@ function deriveModified(week, day) {
   const wodEnd = lines.length;
   if (flags.open) lines.push(G, { t: 'note', v: '‡ Dumbbell/kettlebell movement not covered by the standing rules: choose load and variation to stay pain-free (no rotational load on the wrists).' });
   if (flags.judgment) lines.push(G, { t: 'note', v: '† Judgment swap (outside the standing rules).' });
-  if (day.id === 'monday' || day.id === 'wednesday' || day.id === 'friday') {
-    lines.push(G, { t: 'strength-h', v: 'Accessory · after class · ~15 min' }, { t: 'sub', v: 'Ankle' });
-    MOD_ACC_ANKLE.forEach(x => lines.push(x));
-    lines.push({ t: 'sub', v: 'Wrists' }, 'Pronation / supination isometrics with a hammer, 5 × 30-45 s each direction, moderate effort');
-    if (bw >= 4) lines.push('Slow rotation reps 3 × 12 (only if pain-free)');
-    lines.push('Grip: dead hang or plate pinch 3 × 20-30 s, pain-free');
-  }
   const checkpoint = MOD_BLOCK.checkpoints.indexOf(bw) >= 0;
   if (checkpoint) lines.push(G, { t: 'strength-h', v: 'Exit criteria · Week ' + bw + ' checkpoint' },
     'No morning stiffness for 2+ weeks', 'Pain-free at the caps', 'Clean Olympic positions at 70%',
@@ -11311,7 +11321,8 @@ function deriveModified(week, day) {
   wodLines.forEach(l => front.push(l));
   const hdr = lines.findIndex(l => l && l.t === 'strength-h' && l.v === 'Workout');
   const back = lines.slice(0, hdr).concat([lines[hdr + 1]], lines.slice(wodEnd));
-  return { date: date, blockWeek: bw, checkpoint: checkpoint, lines: lines, front: front, back: back, loads: loads };
+  const prep = { daily: MOD_PREP_DAILY, classDay: (day.id === 'monday' || day.id === 'wednesday' || day.id === 'friday') ? MOD_PREP_CLASS : [], rule: MOD_PREP_RULE };
+  return { date: date, blockWeek: bw, checkpoint: checkpoint, lines: lines, front: front, back: back, prep: prep, loads: loads };
 }
 // </MODIFIED-CARD>
 
@@ -11352,6 +11363,7 @@ function renderDay(day, weekOf, week) {
   const mod = week ? deriveModified(week, day) : null;
   const modLines = mod ? trim(mod.front.slice()) : [];
   const modHtml = modLines.map(lineHtml).join('');
+  const modPrepHtml = mod ? `<details class="mod-prep"><summary>Wrist prep \u00b7 10 min before class</summary><div class="prose"><div><span class="w-sub">Daily</span></div>${mod.prep.daily.map(x => `<div>${escapeHtmlText(x)}</div>`).join('')}${mod.prep.classDay.length ? `<div class="gap"></div><div><span class="w-sub">Class days</span></div>${mod.prep.classDay.map(x => `<div>${escapeHtmlText(x)}</div>`).join('')}` : ''}<div class="gap"></div><div><span class="w-note">${escapeHtmlText(mod.prep.rule)}</span></div></div></details>` : '';
   const modBackHtml = mod ? trim(mod.back.slice()).map(lineHtml).join('') : '';
   const panes = ['Workout'].concat(modLines.length ? ['Modified'] : [], strengthLines.length ? ['Strength'] : []);
 
@@ -11375,6 +11387,7 @@ function renderDay(day, weekOf, week) {
             <div class="block-label"><span class="dot"></span>Modified</div>
             <div class="block-cap"><span class="label">Wk ${mod.blockWeek} of 12</span><button type="button" class="mod-flip" aria-label="Flip for rules">Rules &#8635;</button></div>
           </div>
+          ${modPrepHtml}
           <div class="prose mod-front">${modHtml}</div>
           <div class="prose mod-back">${modBackHtml}</div>
         </div>` : ''}
