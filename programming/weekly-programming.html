@@ -704,6 +704,15 @@ try {
   .block-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
   .mobility .block-label .dot { background: var(--accent); }
 
+  .mod-block .mod-back { display: none; }
+  .mod-block.flipped .mod-front { display: none; }
+  .mod-block.flipped .mod-back { display: block; }
+  .mod-flip {
+    font: inherit; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+    background: none; border: 1px solid var(--gray-2); color: var(--gray-2);
+    border-radius: 999px; padding: 0.15rem 0.6rem; cursor: pointer;
+  }
+  .mod-block.flipped .mod-flip { color: var(--ink); border-color: var(--ink); }
   .block-cap {
     display: inline-flex; align-items: baseline;
     gap: 0.45rem; font-family: 'Geist Mono', monospace;
@@ -11265,10 +11274,14 @@ function deriveModified(week, day) {
   const bw = modBlockWeek(date), loads = [], flags = {};
   const G = { gap: 1 };
   const lines = [{ t: 'sub', v: 'Recovery block · Week ' + bw + ' of ' + MOD_BLOCK.weeks }, G];
-  modStrength(day, week, loads).forEach(l => lines.push(l));
+  const sl = modStrength(day, week, loads);
+  sl.forEach(l => lines.push(l));
   lines.push(G, { t: 'strength-h', v: 'Workout' },
     { t: 'note', v: 'Effort about 7/10. Gymnastics strict only (no kipping or butterfly), scale reps to stay clean. Barbell at 50-60% of max, controlled reps, no fast cycling. Wrist wraps for front rack and overhead.' });
-  modWod(day, week, loads, flags).forEach(l => lines.push(l));
+  const wodStart = lines.length;
+  const wodLines = modWod(day, week, loads, flags);
+  wodLines.forEach(l => lines.push(l));
+  const wodEnd = lines.length;
   if (flags.open) lines.push(G, { t: 'note', v: '‡ Dumbbell/kettlebell movement not covered by the standing rules: choose load and variation to stay pain-free (no rotational load on the wrists).' });
   if (flags.judgment) lines.push(G, { t: 'note', v: '† Judgment swap (outside the standing rules).' });
   if (day.id === 'monday' || day.id === 'wednesday' || day.id === 'friday') {
@@ -11283,7 +11296,18 @@ function deriveModified(week, day) {
     'No morning stiffness for 2+ weeks', 'Pain-free at the caps', 'Clean Olympic positions at 70%',
     { t: 'note', v: 'All met → next block is strength. Otherwise extend this one.' });
   lines.push(G, { t: 'note', v: MOD_FOOTER });
-  return { date: date, blockWeek: bw, checkpoint: checkpoint, lines: lines, loads: loads };
+  // Front: succinct (modified strength one-liner + modified WOD). Back: rules and reasoning.
+  const lift = modLiftKey(day.lift), tech = sl.some(x => x === 'Technique only or rest.');
+  const sets = [];
+  sl.forEach(x => { if (typeof x !== 'string') return; let m = x.match(/^(\d+) Reps? \u00b7 (\d+) lb/);
+    if (m) sets.push(m[1] + '\u00d7' + m[2]); else if ((m = x.match(/^Or (\d+) \u00d7 (\d+) \u00b7 (\d+) lb/))) sets.push('or ' + m[1] + '\u00d7' + m[2] + ' @ ' + m[3]); });
+  const front = [{ t: 'sub', v: 'Strength \u00b7 ' + day.lift + ' \u00b7 cap ' + MOD_CAP[lift] }];
+  if (tech) front.push('Technique only or rest.'); else { front.push(sets.join(' \u00b7 ')); if (MOD_OLY.indexOf(lift) < 0) front.push('Tempo 3 s down \u00b7 pause \u00b7 3 s up'); }
+  front.push(G, { t: 'sub', v: 'Workout' });
+  wodLines.forEach(l => front.push(l));
+  const hdr = lines.findIndex(l => l && l.t === 'strength-h' && l.v === 'Workout');
+  const back = lines.slice(0, hdr).concat([lines[hdr + 1]], lines.slice(wodEnd));
+  return { date: date, blockWeek: bw, checkpoint: checkpoint, lines: lines, front: front, back: back, loads: loads };
 }
 // </MODIFIED-CARD>
 
@@ -11322,9 +11346,10 @@ function renderDay(day, weekOf, week) {
   const strengthLines = trim(str);
   const strengthHtml = strengthLines.map(lineHtml).join('');
   const mod = week ? deriveModified(week, day) : null;
-  const modLines = mod ? trim(mod.lines.slice()) : [];
+  const modLines = mod ? trim(mod.front.slice()) : [];
   const modHtml = modLines.map(lineHtml).join('');
-  const panes = ['Workout'].concat(strengthLines.length ? ['Strength'] : [], modLines.length ? ['Modified'] : []);
+  const modBackHtml = mod ? trim(mod.back.slice()).map(lineHtml).join('') : '';
+  const panes = ['Workout'].concat(modLines.length ? ['Modified'] : [], strengthLines.length ? ['Strength'] : []);
 
   return `
     <section class="day" id="${day.id}">
@@ -11341,19 +11366,20 @@ function renderDay(day, weekOf, week) {
           </div>
           <div class="prose">${workoutHtml}</div>
         </div>
+        ${modLines.length ? `<div class="block workout mod-block">
+          <div class="block-header">
+            <div class="block-label"><span class="dot"></span>Modified</div>
+            <div class="block-cap"><span class="label">Wk ${mod.blockWeek} of 12</span><button type="button" class="mod-flip" aria-label="Flip for rules">Rules &#8635;</button></div>
+          </div>
+          <div class="prose mod-front">${modHtml}</div>
+          <div class="prose mod-back">${modBackHtml}</div>
+        </div>` : ''}
         ${strengthLines.length ? `<div class="block workout strength-block">
           <div class="block-header">
             <div class="block-label"><span class="dot"></span>Strength</div>
             <div class="block-cap"><span class="label">${escapeHtmlText(day.lift)}</span></div>
           </div>
           <div class="prose">${strengthHtml}</div>
-        </div>` : ''}
-        ${modLines.length ? `<div class="block workout mod-block">
-          <div class="block-header">
-            <div class="block-label"><span class="dot"></span>Modified</div>
-            <div class="block-cap"><span class="label">Wk ${mod ? mod.blockWeek : ''} of 12 · Ankle &amp; Wrists</span></div>
-          </div>
-          <div class="prose">${modHtml}</div>
         </div>` : ''}
       </div>
       ${panes.length > 1 ? `<div class="pager-dots" aria-hidden="true">${panes.map((p, i) => `<button class="pager-dot${i === 0 ? ' current' : ''}" data-pane="${i}" aria-label="${p}"></button>`).join('')}</div>` : ''}
@@ -12174,6 +12200,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ─── DAY PAGER (workout ↔ mobility swipe) ───
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.mod-flip');
+  if (b) b.closest('.mod-block').classList.toggle('flipped');
+});
+
 function setupPagers() {
   document.querySelectorAll('.day .blocks').forEach(blocks => {
     const dots = blocks.parentElement.querySelectorAll('.pager-dot');
