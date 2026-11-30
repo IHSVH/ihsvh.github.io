@@ -1336,6 +1336,43 @@ const MOBILITY_DESCRIPTIONS = {
 
 const WEEKS = [
   {
+    weekOf: '2026-11-30',
+    cycleWeek: 6,
+    partial: 'Mon only (SugarWOD) — Tue–Sat not yet posted; add from board photos',
+    days: [
+      {
+        id: 'monday', name: 'Monday', lift: 'Strict Press',
+        cap: '29:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 8:00) Strength & Form' },
+          { t: 'sub', v: '21-15-9' },
+          'Dual DB Strict Press (You Choose a Heavy Weight)',
+          'Burpee Box Jump Step Downs (24", 20")',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 3:00' },
+          { gap: 1 },
+          { t: 'section', v: '(11:00 – 29:00) 18:00 AMRAP' },
+          'Barbell Complex: (95, 115, 135)',
+          '3 Strict Press',
+          '3 Push Press',
+          '3 Push Jerks',
+          '12 KB Swings (45, 55, 70)',
+          '15 Sit Ups',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 6 Strict Press' },
+          '5 Reps @ 80%',
+          '3 Reps @ 85%',
+          '1 Rep @ 90%',
+          '1 Rep @ 80%',
+          '3 Reps @ 70%',
+          '5 Reps @ 60%',
+          { gap: 1 },
+          'Or 4 × 1 @ 95%'
+        ],
+      }
+    ]
+  },
+  {
     weekOf: '2026-11-23',
     cycleWeek: 5,
     days: [
@@ -11169,10 +11206,16 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
     loads.push({ lift: k, load: hi, cap: MOD_CAP[k], line: s });
     return '** ' + k + ' at 50-60% of max (' + lo + '-' + hi + ')';
   }
+  if (/Barbell Complex/i.test(s)) {
+    const lo = modR5(MOD_MAX['Strict Press'] * 0.5), hi = Math.min(modR5(MOD_MAX['Strict Press'] * 0.6), MOD_CAP['Strict Press']);
+    loads.push({ lift: 'Strict Press', load: hi, cap: MOD_CAP['Strict Press'], line: s });
+    flags.judgment = true;
+    return 'Barbell Complex: (' + lo + '-' + hi + ') \u2020 (set by the weakest lift, Strict Press)';
+  }
   const J = () => { flags.judgment = true; return ' †'; };
   if (!swapped && /\b(?:DB|KB)\b/.test(s)) { flags.open = true; s += ' ‡'; }
   s = s.replace(/Double[- ]?Unders?/i, 'Single Unders (or Cal Bike)');
-  s = s.replace(/Box Jumps?/i, 'Box Step-Ups');
+  s = s.replace(/Box Jumps?(?:\s+Step Downs?)?/i, 'Box Step-Ups');
   if (/Box-?Overs?/i.test(s)) s = s.replace(/Box-?Overs?/i, 'Box Step-Overs') + J();
   if (/Farmer'?s Carry/i.test(s)) s = s.replace(/Farmer'?s Carry/i, 'Front-Rack, Sandbag or Yoke Carry');
   else if (/Single Arm\s+(?:DB\s+)?OH Carry/i.test(s)) s = s.replace(/Single Arm\s+(?:DB\s+)?OH Carry/i, 'Front-Rack, Sandbag or Yoke Carry') + J();
@@ -11197,7 +11240,7 @@ function modWod(day, week, loads, flags) {
       continue;
     }
     if (l.gap) { out.push(l); continue; }
-    if (l.t === 'section') { slot = /strength/i.test(l.v); slotNote = false; out.push(l); continue; }
+    if (l.t === 'section') { slot = /strength/i.test(l.v) && !/&\s*Form/i.test(l.v); slotNote = false; out.push(l); continue; }
     if (l.t === 'rest') { slot = false; out.push(l); continue; }
     if (l.t === 'sub' && slot) {
       if (technique) { if (!slotNote) { out.push('Technique only or rest.'); slotNote = true; } continue; }
