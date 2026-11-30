@@ -11281,7 +11281,9 @@ function modWod(day, week, loads, flags) {
 const MOD_PREP_DAILY = [
   'Wrist circles, then gentle flexion/extension stretches to a mild stretch (1 min)',
   'Rotation hold, 3 sets: elbow bent 90\u00b0 at your ribs, thumb up, hammer held at the end of the handle. Quarter turn so the head points out to the side; hold it level 30 s. Rest, then head toward your belly, 30 s.',
+  'Side-to-side hold, 2 \u00d7 30 s each way: forearm resting on a table or thigh, thumb up, hand past the edge, hammer held at the end of the handle with the head pointing up. Tilt your hand a few degrees toward your thumb and hold it there 30 s. Rest, then tilt a few degrees toward your pinky and hold 30 s. Small tilt, stop at any pain.',
   'Flexor/extensor holds, 2 \u00d7 30 s each: press palm into the other hand, then the back of the hand. About half effort, no movement.'];
+const MOD_PREP_ROT = 'Slow rotation, 3 \u00d7 12 (from block week 4, only if pain-free): same position as the rotation hold, hammer pointing up. Slowly turn your forearm a quarter turn one way, back through the middle, then a quarter turn the other way. About 3 s each direction.';
 const MOD_PREP_CLASS = [
   'Weight shifts, 2 \u00d7 8: hands and knees (floor or parallettes), rock slowly forward and back, arms straight.',
   'Parallette support hold, 2 \u00d7 15 s: hands on parallettes, feet on the floor.'];
@@ -11321,7 +11323,7 @@ function deriveModified(week, day) {
   wodLines.forEach(l => front.push(l));
   const hdr = lines.findIndex(l => l && l.t === 'strength-h' && l.v === 'Workout');
   const back = lines.slice(0, hdr).concat([lines[hdr + 1]], lines.slice(wodEnd));
-  const prep = { daily: MOD_PREP_DAILY, classDay: (day.id === 'monday' || day.id === 'wednesday' || day.id === 'friday') ? MOD_PREP_CLASS : [], rule: MOD_PREP_RULE };
+  const prep = { daily: bw >= 4 ? MOD_PREP_DAILY.slice(0, 2).concat([MOD_PREP_ROT], MOD_PREP_DAILY.slice(2)) : MOD_PREP_DAILY, classDay: (day.id === 'monday' || day.id === 'wednesday' || day.id === 'friday') ? MOD_PREP_CLASS : [], rule: MOD_PREP_RULE };
   return { date: date, blockWeek: bw, checkpoint: checkpoint, lines: lines, front: front, back: back, prep: prep, loads: loads };
 }
 // </MODIFIED-CARD>
