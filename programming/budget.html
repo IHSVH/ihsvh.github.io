@@ -75,6 +75,15 @@
   .row .tag { font-size: 12px; color: var(--muted); margin-left: 6px; }
   .row .tag.good { color: var(--good); } .row .tag.bad { color: var(--bad); }
   .row .amt { white-space: nowrap; }
+  .link { color: var(--ink); font-weight: 600; font-size: 14px; }
+  .envedit .row { align-items: center; }
+  .envedit .amt { display: flex; align-items: center; gap: 2px; }
+  .envedit .cur { color: var(--muted); }
+  .envIn { width: 84px; font: inherit; text-align: right; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); }
+  .envIn::-webkit-inner-spin-button, .envIn::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .envedit .hint { font-size: 12px; color: var(--muted); }
+  .chipavg { margin-left: 8px; font-size: 12px; padding: 3px 8px; border-radius: 10px; background: var(--track); color: var(--muted); }
+  .save { width: 100%; margin-top: 12px; padding: 13px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; }
   .row .tag.pill { padding: 2px 8px; border-radius: 10px; font-weight: 500; }
   .row .tag.pill.good { background: #EAF1EA; color: #2E6B43; }
   .row .tag.pill.soon { background: #FCE7DB; color: #9A4316; }
@@ -465,14 +474,18 @@ const views = {
         ${r('Envelopes', usd(x.envMonthly, true))}
         ${r(x.unassigned >= 0 ? 'Not assigned yet' : 'Short', `<span class="${x.unassigned >= 0 ? 'warn' : 'bad'}">${usd(Math.abs(x.unassigned), true)}</span>`)}
       </div>
-      <div class="card"><h2><span>Envelopes</span><span>per month</span></h2>
+      ${ui.editEnv ? `<div class="card envedit"><h2><span>Envelopes · ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</span><button class="link" data-envcancel>Cancel</button></h2>
         ${d.buckets.map(b => { const avg = (d.envAvg || {})[b.name];
-          return `<div class="tx ${ui.openTx === 'env:' + b.name ? 'open' : ''}" data-envedit="${esc(b.name)}">${r(esc(b.name) + (avg != null ? `<span class="tag">avg ${usd(avg)}</span>` : ''), usd(b.monthly))}
-          <div class="move"><div class="add" style="width:100%"><input class="envAmt" type="number" inputmode="decimal" value="${num(b.monthly)}"><button data-envsave>Save</button></div>
-            <span class="hint">For ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))} only. Months ahead fill with your 3-month average unless you set them.</span></div></div>`; }).join('')}
+          return `<div class="row"><span class="nm">${esc(b.name)}${avg != null ? `<button class="chipavg" data-avg="${avg}">avg ${usd(avg)}</button>` : ''}</span>
+            <span class="amt"><span class="cur">$</span><input class="envIn" data-name="${esc(b.name)}" type="number" inputmode="decimal" value="${num(b.monthly)}"></span></div>`; }).join('')}
+        <div class="row total"><span class="nm" id="envLeftLbl">${x.unassigned >= 0 ? 'Left to assign' : 'Over by'}</span><span class="amt" id="envLeft" data-room="${num(m.bucketBudget)}">${usd(Math.abs(x.unassigned))}</span></div>
+        <button class="save" data-envsaveall>Save ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</button>
+        <div class="hint" style="margin-top:8px">Months ahead fill with your 3-month average unless you set them.</div>
+      </div>` : `<div class="card"><h2><span>Envelopes</span><button class="link" data-envedit-all>Edit</button></h2>
+        ${d.buckets.map(b => r(esc(b.name), usd(b.monthly))).join('')}
         ${r('Total', usd(x.envMonthly), 'total')}
         ${r('Left across envelopes this month', `<span class="${x.left < 0 ? 'bad' : ''}">${usd(x.left)}</span>`)}
-      </div>
+      </div>`}
 
       <div class="card"><h2><span>Paychecks</span><span>${usd(sum(income, t => t.amount))}</span></h2>
         ${income.length ? income.map(t => r(dayLabel(t.date), usd(t.amount, true))).join('') : r('<span class="muted">None yet</span>', '')}
@@ -552,8 +565,16 @@ async function act(action, extra, failMsg) {
   } catch (err) { $('#synced').textContent = failMsg; render(); }
 }
 
+function envTotal() {
+  const el = $('#envLeft'); if (!el) return;
+  let total = 0; document.querySelectorAll('.envIn').forEach(i => { total += Math.max(0, Number(i.value) || 0); });
+  const left = Number(el.dataset.room) - total;
+  el.textContent = usd(Math.abs(left)); el.className = 'amt ' + (left < 0 ? 'bad' : '');
+  $('#envLeftLbl').textContent = left >= 0 ? 'Left to assign' : 'Over by';
+}
+document.addEventListener('input', e => { if (e.target.classList.contains('envIn')) envTotal(); });
 async function openMonth(ym) {
-  ui.month = ym; ui.filter = 'All'; ui.openTx = null; render();
+  ui.month = ym; ui.filter = 'All'; ui.openTx = null; ui.editEnv = false; render();
   if (!months[ym] && !loadingMonth.has(ym)) {
     loadingMonth.add(ym);
     try { months[ym] = await call('summaryFor', { month: ym }); saveMonths(); }
@@ -585,6 +606,20 @@ document.addEventListener('click', async e => {
     return openMonth(mon.dataset.month);
   }
   if (t.closest('[data-info]')) { ui.info = !ui.info; return render(); }
+  if (t.closest('[data-envedit-all]')) { ui.editEnv = true; return render(); }
+  if (t.closest('[data-envcancel]')) { ui.editEnv = false; return render(); }
+  const avgChip = t.closest('[data-avg]');
+  if (avgChip) { const inp = avgChip.closest('.row').querySelector('.envIn'); inp.value = avgChip.dataset.avg; envTotal(); return; }
+  if (t.closest('[data-envsaveall]')) {
+    const ym = ui.month || thisYM(), d = months[ym], amounts = {};
+    document.querySelectorAll('.envIn').forEach(i => { amounts[i.dataset.name] = Math.max(0, Number(i.value) || 0); });
+    // Show the new amounts at once; the sheet catches up in the background.
+    if (d) d.buckets.forEach(b => { if (b.name in amounts) b.monthly = amounts[b.name]; });
+    ui.editEnv = false; render();
+    try { const r = await call('setBuckets', { month: ym, amounts }); if (ym === thisYM()) months[ym] = r; saveMonths(); refresh(); }
+    catch (err) { $('#synced').textContent = 'Could not save envelopes · try again'; }
+    return render();
+  }
   if (t.closest('input')) return;
   const asideSave = t.closest('[data-asidesave]'), asideDel = t.closest('[data-asidedel]');
   if (asideSave || asideDel) {
