@@ -91,7 +91,9 @@
   .card > .tx:first-child .row, h2 + .tx .row { border-top: 0; }
 
   /* Month picker */
-  .months { display: flex; gap: 6px; padding: 0 4px 14px; }
+  .months { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 20px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .months::-webkit-scrollbar { display: none; }
+  .months button { flex: none; }
   .months button { font-size: 13.5px; padding: 6px 12px; border-radius: 16px; background: var(--card); color: var(--ink2); }
   .months button.on { background: var(--ink); color: #fff; }
   .months .busy { font-size: 12.5px; color: var(--muted); align-self: center; margin-left: 4px; }
@@ -112,12 +114,12 @@
   .tx.due .row .amt { font-weight: 600; }
 
   /* Pull to refresh */
-  #ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); z-index: 50; pointer-events: none;
+  #ptr { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--tabh) + 12px); z-index: 50; pointer-events: none;
          display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 20px;
          background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
          box-shadow: 0 4px 16px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.06);
          font-size: 13.5px; font-weight: 500; color: var(--ink);
-         opacity: 0; transform: translate(-50%, -24px); transition: opacity .2s, transform .2s; }
+         opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s, transform .2s; }
   #ptr.show { opacity: 1; transform: translate(-50%, 0); }
   #ptr .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--track); border-top-color: var(--ink); display: none; }
   #ptr.busy .spin { display: block; animation: spin .8s linear infinite; }
@@ -246,10 +248,13 @@ const r = (k, v, cls) => `<div class="row ${cls || ''}"><span class="nm">${k}</s
 
 const ymOf = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
 const thisYM = () => ymOf(new Date());
+const FIRST_MONTH = new Date(2026, 8, 1); // earliest bank history
 function picker() {
-  const now = new Date(), opts = [-1, 0, 1].map(k => new Date(now.getFullYear(), now.getMonth() + k, 1));
+  const now = new Date(), opts = [];
+  for (let d = new Date(FIRST_MONTH); d <= new Date(now.getFullYear(), now.getMonth() + 2, 1); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) opts.push(d);
   const ym = ymOf, cur = ui.month;
-  return `<div class="months">${opts.map(o => `<button class="${ym(o) === cur ? 'on' : ''}" data-month="${ym(o)}">${o.toLocaleDateString('en-US', { month: 'short' })}</button>`).join('')}
+  const label = o => o.toLocaleDateString('en-US', { month: 'short' }) + (o.getFullYear() !== now.getFullYear() ? ' ’' + String(o.getFullYear()).slice(2) : '');
+  return `<div class="months">${opts.map(o => `<button class="${ym(o) === cur ? 'on' : ''}" data-month="${ym(o)}">${label(o)}</button>`).join('')}
     ${ui.busy ? `<span class="busy">${esc(ui.busy)}</span>` : ''}</div>`;
 }
 
@@ -407,6 +412,8 @@ function render() {
   } else {
     $('#view').innerHTML = views[ui.tab](data, derive(data));
   }
+  const strip = document.querySelector('.months'), on = strip && strip.querySelector('.on');
+  if (on) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const any = months[thisYM()] || data;
   $('#synced').textContent = any && any.lastSync ? 'Bank synced ' + new Date(any.lastSync).toLocaleString('en-US',
@@ -437,6 +444,7 @@ function saveMonths() { store.set('budget.months', JSON.stringify(months)); }
 
 // One call brings last, this and next month; switching months is then instant.
 let pending = null;
+const loadingMonth = new Set();
 function refresh(sync) {
   if (pending && !sync) return pending;
   const btn = $('#refresh');
@@ -446,7 +454,7 @@ function refresh(sync) {
     try {
       if (sync) await call('sync');
       const r = await call('summaryAll');
-      months = r.months; saveMonths(); render();
+      months = Object.assign(months, r.months); saveMonths(); render();
     } catch (err) {
       if (err.message === 'Wrong passphrase') return lock('Wrong passphrase.');
       $('#synced').textContent = 'Offline · showing last update';
@@ -466,7 +474,16 @@ document.addEventListener('click', async e => {
   const t = e.target;
   const tab = t.closest('nav button'); if (tab) return go(tab.dataset.tab);
   const mon = t.closest('[data-month]');
-  if (mon) { ui.month = mon.dataset.month; ui.filter = 'All'; ui.openTx = null; return render(); }
+  if (mon) {
+    const ym = mon.dataset.month; ui.month = ym; ui.filter = 'All'; ui.openTx = null; render();
+    if (!months[ym] && !loadingMonth.has(ym)) {
+      loadingMonth.add(ym);
+      try { months[ym] = await call('summaryFor', { month: ym }); saveMonths(); }
+      catch (err) { $('#synced').textContent = 'Could not load that month · try again'; }
+      loadingMonth.delete(ym); if (ui.month === ym) render();
+    }
+    return;
+  }
   if (t.closest('[data-info]')) { ui.info = !ui.info; return render(); }
   if (t.closest('#asideBtn')) {
     const amount = Number($('#asideAmt').value); if (!amount) return;
@@ -506,7 +523,7 @@ $('#unlock').onclick = async () => {
   $('#lockMsg').textContent = 'Opening…';
   try {
     const r = await call('summaryAll');
-    months = r.months; saveMonths(); store.set('budget.key', key);
+    months = Object.assign(months, r.months); saveMonths(); store.set('budget.key', key);
     $('#lockMsg').textContent = '';
     $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden'); render();
   } catch (err) { $('#lockMsg').textContent = err.message === 'Wrong passphrase' ? 'Wrong passphrase.' : 'Could not connect.'; }
