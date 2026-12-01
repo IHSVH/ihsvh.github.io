@@ -103,6 +103,7 @@
   .pill { display: inline-block; margin-top: 10px; font-size: 13.5px; padding: 7px 12px; border-radius: 16px; background: var(--ink); color: #fff; }
 
   .debt { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
+  h2 + .debt { margin-top: 2px; }
   .debt b { color: var(--ink); font-weight: 600; }
 
   /* Bills: the still-due card stands apart */
@@ -261,6 +262,26 @@ function planInfo(d) {
   return { plans, month, next, monthTotal: sum(month, p => p.amount), total: sum(left, p => p.amount), lastDate };
 }
 const shortDate = iso => new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+// Bills tab: Klarna / Affirm payments by date, combined per provider and day.
+function bnplCard(d) {
+  const all = (d && d.plans) || []; if (!all.length) return '';
+  const today = new Date().toISOString().slice(0, 10), ym = ui.month || thisYM();
+  const left = all.filter(p => p.date >= today); if (!left.length) return '';
+  const byDay = {};
+  all.filter(p => p.date.slice(0, 7) === ym).forEach(p => { const k = p.date + '|' + p.provider; byDay[k] = (byDay[k] || 0) + num(p.amount); });
+  const days = Object.keys(byDay).sort();
+  const monthTotal = sum(days, k => byDay[k]);
+  const provs = [...new Set(left.map(p => p.provider))].sort();
+  const lines = provs.map(pv => { const ps = left.filter(p => p.provider === pv), last = ps.reduce((m, p) => p.date > m ? p.date : m, '');
+    const n = new Set(ps.map(p => p.date)).size;
+    return `<div class="debt"><div class="line"><span>${esc(pv)} · <b>${usd(sum(ps, p => p.amount))}</b> left · ${n} payment${n > 1 ? 's' : ''}</span><span>paid off ${new Date(last + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div></div>`; }).join('');
+  const next = left.slice().sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const rows = days.length ? days.map(k => { const [date, pv] = k.split('|'), paid = date < today;
+      return `<div class="tx ${paid ? 'paid' : 'due'}">${r(`${shortDate(date)}<span class="tag ${paid ? 'good' : ''}">${paid ? '✓ Paid · ' : ''}${esc(pv)}</span>`, usd(byDay[k], true))}</div>`; }).join('')
+    : r(`<span class="muted">Nothing due this month · next ${shortDate(next.date)}</span>`, '');
+  return `<div class="card"><h2><span>Klarna / Affirm</span><span>${usd(sum(left, p => p.amount))} owed${days.length ? ' · ' + usd(monthTotal) + ' this mo' : ''}</span></h2>${lines}${rows}</div>`;
+}
 const ymOf = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
 const thisYM = () => ymOf(new Date());
 const FIRST_MONTH = new Date(2026, 8, 1); // earliest bank history
@@ -309,8 +330,8 @@ const views = {
         </button>
       </div>
       ${(() => { const pi = planInfo(d); if (!pi.plans.length) return '';
-        return `<button class="tile wide" data-go="plan">
-          <div class="line"><span class="k">Klarna / Affirm · temporary</span><span class="v2">${usd(pi.total)} left</span></div>
+        return `<button class="tile wide" data-go="bills">
+          <div class="line"><span class="k">Klarna / Affirm</span><span class="v2">${usd(pi.total)} left</span></div>
           <div class="s">${pi.month.length ? usd(pi.monthTotal) + ' due this month · ' : ''}next ${shortDate(pi.next.date)} (${usd(pi.next.amount, true)}) · done by ${shortDate(pi.lastDate)}</div>
         </button>`; })()}`;
   },
@@ -382,7 +403,9 @@ const views = {
           .sort((a, b) => (num(a.due) || 99) - (num(b.due) || 99));
         return due.length ? `<div class="card duecard"><h2><span>Still due · ${due.length}</span><span>${usd(sum(due, b => b.amount), true)}</span></h2>
           ${due.map(b => r(`${esc(b.name)}<span class="tag ${b.status === 'Overdue' ? 'bad' : ''}">${num(b.due) ? (b.status === 'Overdue' ? 'was due ' : 'due ') + ord(b.due) : 'no date'}</span>`, `<b>${usd(b.amount, true)}</b>`)).join('')}</div>` : ''; })()}
-      ${names.map(g => `<div class="card">${groupHead(g)}${groups[g].map(row).join('')}</div>`).join('')}
+      ${(() => { const planCard = bnplCard(d);
+        const cards = names.map(g => `<div class="card">${groupHead(g)}${groups[g].map(row).join('')}</div>` + (g === 'Medical payments' ? planCard : ''));
+        return cards.join('') + (names.includes('Medical payments') ? '' : planCard); })()}
       ${x.subs.length ? `<div class="card"><h2><span>Subscriptions · ${x.subs.length}</span><span>${usd(sum(x.subs, b => b.amount), true)}/mo</span></h2>${x.subs.map(row).join('')}</div>` : ''}`;
   },
 
@@ -411,13 +434,7 @@ const views = {
         ${r('Total', usd(x.envMonthly), 'total')}
         ${r('Left across envelopes this month', `<span class="${x.left < 0 ? 'bad' : ''}">${usd(x.left)}</span>`)}
       </div>
-      ${(() => { const pi = planInfo(d); if (!pi.plans.length) return '';
-        return `<div class="card"><h2><span>Klarna / Affirm · temporary</span><span>${usd(pi.total)} left</span></h2>
-          ${pi.plans.map(g => { const id = 'plan:' + g.provider + '|' + g.plan;
-            return `<div class="tx ${ui.openTx === id ? 'open' : ''}" data-plan="${esc(g.provider + '|' + g.plan)}">${r(`${esc(g.plan)}<span class="tag">${esc(g.provider)}</span>`, usd(g.left, true))}
-              <div class="debt"><div class="line"><span>${g.n} payment${g.n > 1 ? 's' : ''} · next <b>${shortDate(g.next)}</b></span><span>ends ${shortDate(g.last)}</span></div></div>
-              <div class="move"><button data-payoff="1">Paid off early</button><span class="hint">Removes its remaining payments.</span></div></div>`; }).join('')}
-          ${r(`${x.mode === 'now' ? 'Still due' : 'Due'} in ${new Date((ui.month || thisYM()) + '-15').toLocaleDateString('en-US', { month: 'long' })}`, usd(pi.monthTotal, true), 'total')}</div>`; })()}
+
       <div class="card"><h2><span>Paychecks</span><span>${usd(sum(income, t => t.amount))}</span></h2>
         ${income.length ? income.map(t => r(dayLabel(t.date), usd(t.amount, true))).join('') : r('<span class="muted">None yet</span>', '')}
       </div>`;
