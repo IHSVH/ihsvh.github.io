@@ -103,6 +103,10 @@
   .debt { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
   .debt b { color: var(--ink); font-weight: 600; }
 
+  /* Bills: the still-due card stands apart */
+  .duecard { background: #FBF3E4; box-shadow: inset 0 0 0 1px #EEDDBD; }
+  .duecard h2 { color: var(--warn); font-weight: 600; }
+  .duecard .row { border-top-color: #EEDDBD; }
   /* Bills: paid rows recede, unpaid stay dark */
   .tx.paid .row .nm, .tx.paid .row .amt { color: var(--muted); }
   .tx.due .row .amt { font-weight: 600; }
@@ -356,7 +360,7 @@ const views = {
       </div>
       ${(() => { const due = d.bills.filter(b => b.status !== 'Paid' && !(num(b.yearly) > 0))
           .sort((a, b) => (num(a.due) || 99) - (num(b.due) || 99));
-        return due.length ? `<div class="card"><h2><span>Still due · ${due.length}</span><span>${usd(sum(due, b => b.amount), true)}</span></h2>
+        return due.length ? `<div class="card duecard"><h2><span>Still due · ${due.length}</span><span>${usd(sum(due, b => b.amount), true)}</span></h2>
           ${due.map(b => r(`${esc(b.name)}<span class="tag ${b.status === 'Overdue' ? 'bad' : ''}">${num(b.due) ? (b.status === 'Overdue' ? 'was due ' : 'due ') + ord(b.due) : 'no date'}</span>`, `<b>${usd(b.amount, true)}</b>`)).join('')}</div>` : ''; })()}
       ${names.map(g => `<div class="card">${groupHead(g)}${groups[g].map(row).join('')}</div>`).join('')}
       ${x.subs.length ? `<div class="card"><h2><span>Subscriptions · ${x.subs.length}</span><span>${usd(sum(x.subs, b => b.amount), true)}/mo</span></h2>${x.subs.map(row).join('')}</div>` : ''}`;
