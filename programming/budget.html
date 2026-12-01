@@ -103,6 +103,10 @@
   .debt { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
   .debt b { color: var(--ink); font-weight: 600; }
 
+  /* Bills: paid rows recede, unpaid stay dark */
+  .tx.paid .row .nm, .tx.paid .row .amt { color: var(--muted); }
+  .tx.due .row .amt { font-weight: 600; }
+
   /* Pull to refresh */
   #ptr { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4px); text-align: center; font-size: 13px;
          color: var(--muted); opacity: 0; transform: translateY(-20px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 5; }
@@ -319,7 +323,7 @@ const views = {
       const tag = b.status === 'Paid' ? `<span class="tag good">✓ Paid${b.marked ? ' (marked)' : ''}</span>`
         : `<span class="tag ${b.status === 'Overdue' ? 'bad' : ''}">${num(b.due) ? 'Due ' + ord(b.due) : esc(b.status)}</span>`;
       const canMark = b.status !== 'Paid' || b.marked;
-      return `<div class="tx ${ui.openTx === 'bill:' + b.name ? 'open' : ''}" ${canMark ? `data-bill="${esc(b.name)}"` : ''}>${r(esc(b.name) + tag, usd(b.amount, true))}${debtLine(b)}
+      return `<div class="tx ${b.status === 'Paid' ? 'paid' : 'due'} ${ui.openTx === 'bill:' + b.name ? 'open' : ''}" ${canMark ? `data-bill="${esc(b.name)}"` : ''}>${r(esc(b.name) + tag, usd(b.amount, true))}${debtLine(b)}
         ${canMark ? `<div class="move">${b.marked ? '<button data-mark="0">Undo: not paid</button>' : '<button data-mark="1">Mark paid this month</button>'}
           <span class="hint">For bills paid outside this bank account.</span></div>` : ''}</div>`;
     };
@@ -343,6 +347,10 @@ const views = {
         <div class="bar" style="margin:10px 0 6px"><i class="good" style="width:${paidPct}%"></i></div>
         <div class="meta"><b>${usd(x.m.billsPaid)}</b> paid of ${usd(x.m.billsTotal)}${x.unpaid[0] ? ` · next: ${esc(x.unpaid[0].name)}, ${ord(x.unpaid[0].due)}` : ''}</div>
       </div>
+      ${(() => { const due = d.bills.filter(b => b.status !== 'Paid' && !(num(b.yearly) > 0))
+          .sort((a, b) => (num(a.due) || 99) - (num(b.due) || 99));
+        return due.length ? `<div class="card"><h2><span>Still due · ${due.length}</span><span>${usd(sum(due, b => b.amount), true)}</span></h2>
+          ${due.map(b => r(`${esc(b.name)}<span class="tag ${b.status === 'Overdue' ? 'bad' : ''}">${num(b.due) ? (b.status === 'Overdue' ? 'was due ' : 'due ') + ord(b.due) : 'no date'}</span>`, `<b>${usd(b.amount, true)}</b>`)).join('')}</div>` : ''; })()}
       ${names.map(g => `<div class="card">${groupHead(g)}${groups[g].map(row).join('')}</div>`).join('')}
       ${x.subs.length ? `<div class="card"><h2><span>Subscriptions · ${x.subs.length}</span><span>${usd(sum(x.subs, b => b.amount), true)}/mo</span></h2>${x.subs.map(row).join('')}</div>` : ''}`;
   },
