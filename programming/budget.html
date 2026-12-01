@@ -251,7 +251,7 @@ function stateOf(b) {
 function envRow(b, x) {
   const st = stateOf(b);
   const pct = num(b.funded) > 0 ? Math.min(100, 100 * num(b.spent) / num(b.funded)) : (num(b.spent) > 0 ? 100 : 0);
-  const per = x.mode === 'now' && num(b.left) > 0 ? `<b>${usd(num(b.left) / x.daysLeft)}/day</b> · ` : '';
+  const per = x.mode === 'now' && num(b.left) > 0 ? `<b>${usd(num(b.left) / x.daysLeft)}/day</b> till ${DAYS[PAYDAY]} · ` : '';
   const sort = b.name === MISC && x.unsorted.length ? ` · <span class="warn">${x.unsorted.length} to sort</span>` : '';
   return `<button class="env" data-env="${esc(b.name)}">
     <div class="line"><span>${esc(b.name)}</span><span class="left ${st}">${usd(b.left)}</span></div>
@@ -366,13 +366,17 @@ const views = {
     list.forEach(t => { const k = new Date(t.date).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
     const rows = Object.keys(byDay).map(k => `<div class="day">${dayLabel(byDay[k][0].date)}</div>` + byDay[k].map(t => {
       const canMove = t.bucket === MISC && num(t.amount) < 0;
-      return `<div class="tx ${ui.openTx === String(t.id) ? 'open' : ''}" ${canMove ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
+      const tappable = num(t.amount) < 0;
+      const ms = new Date(x.monthStart), prevM = new Date(ms.getFullYear(), ms.getMonth() - 1, 1), nextM = new Date(ms.getFullYear(), ms.getMonth() + 1, 1);
+      const mName = dt => dt.toLocaleDateString('en-US', { month: 'short' });
+      const monthBtns = `<span class="hint" style="width:100%;margin-top:4px">Count it in another month:</span><button data-movemonth="-1">${mName(prevM)}</button><button data-movemonth="1">${mName(nextM)}</button>`;
+      return `<div class="tx ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
         <div class="row"><span class="nm">${esc(t.desc)}${ui.filter === 'All' ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
           <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}</span></div>
-        ${canMove ? `<div class="move">${choices.map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
+        ${tappable ? `<div class="move">${canMove ? `${choices.map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
           <span class="hint">Future “${esc(String(t.desc).toLowerCase())}” purchases go there too.</span>
           <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill (just this one):</span>
-          ${billChoices.map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+          ${billChoices.map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}` : ''}${monthBtns}</div>` : ''}
       </div>`;
     }).join('')).join('');
     return `
@@ -548,19 +552,37 @@ async function act(action, extra, failMsg) {
   } catch (err) { $('#synced').textContent = failMsg; render(); }
 }
 
+async function openMonth(ym) {
+  ui.month = ym; ui.filter = 'All'; ui.openTx = null; render();
+  if (!months[ym] && !loadingMonth.has(ym)) {
+    loadingMonth.add(ym);
+    try { months[ym] = await call('summaryFor', { month: ym }); saveMonths(); }
+    catch (err) { $('#synced').textContent = 'Could not load that month · try again'; }
+    loadingMonth.delete(ym); if (ui.month === ym) render();
+  }
+}
+// Swipe left or right on the page to step through months (not on the month strip or filter chips).
+(() => {
+  let sx = null, sy = 0;
+  document.addEventListener('touchstart', e => {
+    sx = e.target.closest('.months, .filters, input, nav') ? null : e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const list = [...document.querySelectorAll('[data-month]')].map(b => b.dataset.month);
+    const i = list.indexOf(ui.month || thisYM()), j = i + (dx < 0 ? 1 : -1);
+    if (i > -1 && list[j]) openMonth(list[j]);
+  }, { passive: true });
+})();
+
 document.addEventListener('click', async e => {
   const t = e.target;
   const tab = t.closest('nav button'); if (tab) return go(tab.dataset.tab);
   const mon = t.closest('[data-month]');
   if (mon) {
-    const ym = mon.dataset.month; ui.month = ym; ui.filter = 'All'; ui.openTx = null; render();
-    if (!months[ym] && !loadingMonth.has(ym)) {
-      loadingMonth.add(ym);
-      try { months[ym] = await call('summaryFor', { month: ym }); saveMonths(); }
-      catch (err) { $('#synced').textContent = 'Could not load that month · try again'; }
-      loadingMonth.delete(ym); if (ui.month === ym) render();
-    }
-    return;
+    return openMonth(mon.dataset.month);
   }
   if (t.closest('[data-info]')) { ui.info = !ui.info; return render(); }
   if (t.closest('input')) return;
@@ -590,6 +612,13 @@ document.addEventListener('click', async e => {
   }
   const envEdit = t.closest('[data-envedit]');
   if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
+  const mm = t.closest('[data-movemonth]');
+  if (mm) {
+    const id = mm.closest('[data-tx]').dataset.tx;
+    sorted.add(id); ui.openTx = null; render();
+    await act('moveTx', { id, dir: Number(mm.dataset.movemonth) }, 'Could not move that · try again');
+    sorted.delete(id); return render();
+  }
   const billPick = t.closest('[data-billpick]');
   if (billPick) {
     const id = billPick.closest('[data-tx]').dataset.tx;
