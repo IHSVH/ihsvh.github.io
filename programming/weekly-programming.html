@@ -1399,6 +1399,7 @@ const WEEKS = [
       {
         id: 'tuesday', name: 'Tuesday', lift: 'Back Squat',
         cap: '35:00', capLabel: 'Clock',
+        modNotes: { '90 Back Squats': 'Split across the team of 3: each person does 5 sets of 6.' },
         workout: [
           { t: 'sub', v: 'Teams of 3 · Everyone Working at the Same Time' },
           { gap: 1 },
@@ -11307,6 +11308,7 @@ function modWod(day, week, loads, flags) {
     if (typeof l === 'string') {
       const r = modLine(l, slot, lift, technique, loads, flags);
       if (r !== null) out.push(r);
+      if (r !== null && day.modNotes) Object.keys(day.modNotes).forEach(k => { if (l.indexOf(k) >= 0) out.push({ t: 'note', v: day.modNotes[k] }); });
       continue;
     }
     if (l.gap) { out.push(l); continue; }
