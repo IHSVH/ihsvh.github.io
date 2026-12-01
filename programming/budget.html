@@ -87,7 +87,7 @@
   .move button { font-size: 13px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--rule); background: var(--bg); }
   .move .hint { width: 100%; font-size: 12px; color: var(--muted); }
   .sortme { font-size: 12px; color: var(--warn); margin-left: 6px; }
-  [data-tx], [data-bill] { cursor: pointer; }
+  [data-tx], [data-bill], [data-plan] { cursor: pointer; }
   .card > .tx:first-child .row, h2 + .tx .row { border-top: 0; }
 
   /* Month picker */
@@ -246,6 +246,21 @@ function envRow(b, x) {
 }
 const r = (k, v, cls) => `<div class="row ${cls || ''}"><span class="nm">${k}</span><span class="amt">${v}</span></div>`;
 
+
+// Klarna / Affirm schedules from the Plans tab. Temporary: rows vanish when paid off.
+function planInfo(d) {
+  const all = (d && d.plans) || [], today = new Date().toISOString().slice(0, 10), ym = ui.month || thisYM();
+  const left = all.filter(p => p.date >= today);
+  const byPlan = {};
+  left.forEach(p => { const k = p.provider + '|' + p.plan; (byPlan[k] = byPlan[k] || { provider: p.provider, plan: p.plan, left: 0, n: 0, next: p.date, last: p.date });
+    const g = byPlan[k]; g.left += num(p.amount); g.n++; if (p.date < g.next) g.next = p.date; if (p.date > g.last) g.last = p.date; });
+  const month = all.filter(p => p.date.slice(0, 7) === ym && (ym !== thisYM() || p.date >= today));
+  const plans = Object.values(byPlan).sort((a, b) => a.next < b.next ? -1 : 1);
+  const lastDate = plans.reduce((m, g) => g.last > m ? g.last : m, '');
+  const next = left.slice().sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  return { plans, month, next, monthTotal: sum(month, p => p.amount), total: sum(left, p => p.amount), lastDate };
+}
+const shortDate = iso => new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const ymOf = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
 const thisYM = () => ymOf(new Date());
 const FIRST_MONTH = new Date(2026, 8, 1); // earliest bank history
@@ -293,11 +308,11 @@ const views = {
           <div class="s">of ${usd(x.m.budget)}</div>
         </button>
       </div>
-      ${(() => { const plans = x.tx.filter(t => t.container === 'Debt' && num(t.amount) < 0);
-        return plans.length ? `<button class="tile wide" data-go="plan">
-          <div class="line"><span class="k">Klarna / Affirm payoffs · outside the budget</span><span class="v2">${usd(-sum(plans, t => t.amount))}</span></div>
-          <div class="s">${plans.length} payment${plans.length > 1 ? 's' : ''} this month · disappears when they stop</div>
-        </button>` : ''; })()}`;
+      ${(() => { const pi = planInfo(d); if (!pi.plans.length) return '';
+        return `<button class="tile wide" data-go="plan">
+          <div class="line"><span class="k">Klarna / Affirm · temporary</span><span class="v2">${usd(pi.total)} left</span></div>
+          <div class="s">${pi.month.length ? usd(pi.monthTotal) + ' due this month · ' : ''}next ${shortDate(pi.next.date)} (${usd(pi.next.amount, true)}) · done by ${shortDate(pi.lastDate)}</div>
+        </button>`; })()}`;
   },
 
   spending(d, x) {
@@ -396,9 +411,13 @@ const views = {
         ${r('Total', usd(x.envMonthly), 'total')}
         ${r('Left across envelopes this month', `<span class="${x.left < 0 ? 'bad' : ''}">${usd(x.left)}</span>`)}
       </div>
-      ${(() => { const plans = x.tx.filter(t => t.container === 'Debt' && num(t.amount) < 0);
-        return plans.length ? `<div class="card"><h2><span>Klarna / Affirm payoffs · outside the budget</span><span>${usd(-sum(plans, t => t.amount))}</span></h2>
-          ${plans.map(t => r(`${dayLabel(t.date)}<span class="tag">${esc(t.desc)}</span>`, usd(-t.amount, true))).join('')}</div>` : ''; })()}
+      ${(() => { const pi = planInfo(d); if (!pi.plans.length) return '';
+        return `<div class="card"><h2><span>Klarna / Affirm · temporary</span><span>${usd(pi.total)} left</span></h2>
+          ${pi.plans.map(g => { const id = 'plan:' + g.provider + '|' + g.plan;
+            return `<div class="tx ${ui.openTx === id ? 'open' : ''}" data-plan="${esc(g.provider + '|' + g.plan)}">${r(`${esc(g.plan)}<span class="tag">${esc(g.provider)}</span>`, usd(g.left, true))}
+              <div class="debt"><div class="line"><span>${g.n} payment${g.n > 1 ? 's' : ''} · next <b>${shortDate(g.next)}</b></span><span>ends ${shortDate(g.last)}</span></div></div>
+              <div class="move"><button data-payoff="1">Paid off early</button><span class="hint">Removes its remaining payments.</span></div></div>`; }).join('')}
+          ${r(`${x.mode === 'now' ? 'Still due' : 'Due'} in ${new Date((ui.month || thisYM()) + '-15').toLocaleDateString('en-US', { month: 'long' })}`, usd(pi.monthTotal, true), 'total')}</div>`; })()}
       <div class="card"><h2><span>Paychecks</span><span>${usd(sum(income, t => t.amount))}</span></h2>
         ${income.length ? income.map(t => r(dayLabel(t.date), usd(t.amount, true))).join('') : r('<span class="muted">None yet</span>', '')}
       </div>`;
@@ -506,6 +525,13 @@ document.addEventListener('click', async e => {
     const name = mark.closest('[data-bill]').dataset.bill; ui.openTx = null;
     return act('markPaid', { name, paid: mark.dataset.mark === '1' }, 'Could not update that · try again');
   }
+  const payoff = t.closest('[data-payoff]');
+  if (payoff) {
+    const [provider, plan] = payoff.closest('[data-plan]').dataset.plan.split('|'); ui.openTx = null;
+    return act('payoffPlan', { provider, plan }, 'Could not update that · try again');
+  }
+  const planRow = t.closest('[data-plan]');
+  if (planRow) { const id = 'plan:' + planRow.dataset.plan; ui.openTx = ui.openTx === id ? null : id; return render(); }
   const bill = t.closest('[data-bill]');
   if (bill) { const id = 'bill:' + bill.dataset.bill; ui.openTx = ui.openTx === id ? null : id; return render(); }
   const tx = t.closest('[data-tx]');
