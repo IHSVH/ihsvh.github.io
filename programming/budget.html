@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,6 +20,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  html, body, button, a { touch-action: manipulation; }
   body {
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
     font-variant-numeric: tabular-nums;
@@ -257,6 +258,17 @@ function stateOf(b) {
   if (num(b.funded) > 0 && num(b.left) / num(b.funded) < 0.2) return 'warn';
   return '';
 }
+function envEditCard(d, x) {
+  const m = x.m;
+  return `<div class="card envedit"><h2><span>Envelopes · ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</span><button class="link" data-envcancel>Cancel</button></h2>
+        ${d.buckets.map(b => { const avg = (d.envAvg || {})[b.name];
+          return `<div class="row"><span class="nm">${esc(b.name)}${avg != null ? `<button class="chipavg" data-avg="${avg}">avg ${usd(avg)}</button>` : ''}</span>
+            <span class="amt"><span class="cur">$</span><input class="envIn" data-name="${esc(b.name)}" type="number" inputmode="decimal" value="${num(b.monthly)}"></span></div>`; }).join('')}
+        <div class="row total"><span class="nm" id="envLeftLbl">${x.unassigned >= 0 ? 'Left to assign' : 'Over by'}</span><span class="amt" id="envLeft" data-room="${num(m.bucketBudget)}">${usd(Math.abs(x.unassigned))}</span></div>
+        <button class="save" data-envsaveall>Save ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</button>
+        <div class="hint" style="margin-top:8px">Months ahead fill with your 3-month average unless you set them.</div>
+      </div>`;
+}
 function envRow(b, x) {
   const st = stateOf(b);
   const pct = num(b.funded) > 0 ? Math.min(100, 100 * num(b.spent) / num(b.funded)) : (num(b.spent) > 0 ? 100 : 0);
@@ -344,7 +356,7 @@ const views = {
         <div class="status">${esc(monthName)} · <b>ended</b></div>`;
     return `${picker()}
       <div class="head">${head}</div>
-      <div class="card">${x.envs.map(b => envRow(b, x)).join('')}</div>
+      ${ui.editEnv ? envEditCard(d, x) : `<div class="card"><h2><span>Envelopes</span><button class="link" data-envedit-all>Edit</button></h2>${x.envs.map(b => envRow(b, x)).join('')}</div>`}
       ${(() => { const pi = planInfo(d);
         return `<div class="tiles">
         <button class="tile" data-go="bills">
@@ -474,14 +486,7 @@ const views = {
         ${r('Envelopes', usd(x.envMonthly, true))}
         ${r(x.unassigned >= 0 ? 'Not assigned yet' : 'Short', `<span class="${x.unassigned >= 0 ? 'warn' : 'bad'}">${usd(Math.abs(x.unassigned), true)}</span>`)}
       </div>
-      ${ui.editEnv ? `<div class="card envedit"><h2><span>Envelopes · ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</span><button class="link" data-envcancel>Cancel</button></h2>
-        ${d.buckets.map(b => { const avg = (d.envAvg || {})[b.name];
-          return `<div class="row"><span class="nm">${esc(b.name)}${avg != null ? `<button class="chipavg" data-avg="${avg}">avg ${usd(avg)}</button>` : ''}</span>
-            <span class="amt"><span class="cur">$</span><input class="envIn" data-name="${esc(b.name)}" type="number" inputmode="decimal" value="${num(b.monthly)}"></span></div>`; }).join('')}
-        <div class="row total"><span class="nm" id="envLeftLbl">${x.unassigned >= 0 ? 'Left to assign' : 'Over by'}</span><span class="amt" id="envLeft" data-room="${num(m.bucketBudget)}">${usd(Math.abs(x.unassigned))}</span></div>
-        <button class="save" data-envsaveall>Save ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</button>
-        <div class="hint" style="margin-top:8px">Months ahead fill with your 3-month average unless you set them.</div>
-      </div>` : `<div class="card"><h2><span>Envelopes</span><button class="link" data-envedit-all>Edit</button></h2>
+      ${ui.editEnv ? envEditCard(d, x) : `<div class="card"><h2><span>Envelopes</span><button class="link" data-envedit-all>Edit</button></h2>
         ${d.buckets.map(b => r(esc(b.name), usd(b.monthly))).join('')}
         ${r('Total', usd(x.envMonthly), 'total')}
         ${r('Left across envelopes this month', `<span class="${x.left < 0 ? 'bad' : ''}">${usd(x.left)}</span>`)}
@@ -511,7 +516,7 @@ function render() {
     { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not synced yet';
 }
 function go(tab, filter) {
-  ui.tab = tab; store.set('budget.tab', tab);
+  ui.tab = tab; store.set('budget.tab', tab); ui.editEnv = false;
   ui.filter = filter || 'All'; ui.openTx = null;
   render(); window.scrollTo(0, 0);
 }
