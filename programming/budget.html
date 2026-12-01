@@ -342,6 +342,7 @@ const views = {
     const list = x.spending.filter(t => ui.filter === 'All' || t.bucket === ui.filter);
     const env = d.buckets.find(b => b.name === ui.filter);
     const choices = d.buckets.map(b => b.name).filter(n => n !== MISC).concat('Not spending');
+    const billChoices = d.bills.filter(b => !(num(b.yearly) > 0)).map(b => b.name);
     const byDay = {};
     list.forEach(t => { const k = new Date(t.date).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
     const rows = Object.keys(byDay).map(k => `<div class="day">${dayLabel(byDay[k][0].date)}</div>` + byDay[k].map(t => {
@@ -350,7 +351,9 @@ const views = {
         <div class="row"><span class="nm">${esc(t.desc)}${ui.filter === 'All' ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
           <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}</span></div>
         ${canMove ? `<div class="move">${choices.map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
-          <span class="hint">Future “${esc(String(t.desc).toLowerCase())}” purchases go there too.</span></div>` : ''}
+          <span class="hint">Future “${esc(String(t.desc).toLowerCase())}” purchases go there too.</span>
+          <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill (just this one):</span>
+          ${billChoices.map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       </div>`;
     }).join('')).join('');
     return `
@@ -489,8 +492,12 @@ function refresh(sync) {
   pending = (async () => {
     try {
       if (sync) await call('sync');
-      const r = await call('summaryAll');
-      months = Object.assign(months, r.months); saveMonths(); render();
+      // This month first (fast), then the neighbors quietly in the background.
+      const cur = await call('summary');
+      // Skip if a background month load had the sheet pointed elsewhere.
+      if (String(cur.month && cur.month.start).slice(0, 7) === thisYM()) { months[thisYM()] = cur; saveMonths(); render(); }
+      ptr(''); btn.textContent = 'Refresh';
+      call('summaryAll').then(r => { months = Object.assign(months, r.months); saveMonths(); render(); }).catch(() => {});
     } catch (err) {
       if (err.message === 'Wrong passphrase') return lock('Wrong passphrase.');
       $('#synced').textContent = 'Offline · showing last update';
@@ -530,6 +537,13 @@ document.addEventListener('click', async e => {
   const env = t.closest('[data-env]'); if (env) return go('spending', env.dataset.env);
   const tile = t.closest('[data-go]'); if (tile) return go(tile.dataset.go);
   const f = t.closest('[data-filter]'); if (f) { ui.filter = f.dataset.filter; ui.openTx = null; return render(); }
+  const billPick = t.closest('[data-billpick]');
+  if (billPick) {
+    const id = billPick.closest('[data-tx]').dataset.tx;
+    sorted.add(id); ui.openTx = null; render();
+    await act('assignBill', { id, bill: billPick.dataset.billpick }, 'Could not move that · try again');
+    sorted.delete(id); return render();
+  }
   const pick = t.closest('[data-tx] .move button');
   if (pick) {
     const tx = pick.closest('[data-tx]'), id = tx.dataset.tx, bucket = pick.dataset.bucket;
