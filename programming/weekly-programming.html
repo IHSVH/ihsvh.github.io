@@ -11284,6 +11284,10 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
   }
   const J = () => { flags.judgment = true; return ' †'; };
   if (/\bPlank\b/i.test(s) && !/Forearm/i.test(s)) s = s.replace(/Plank/i, 'Forearm Plank') + J();   // keeps wrists out of extension
+  if (/Reverse\s+(?:(?:Single|Dual)\s+)?(?:DB\s+)?Lunges?/i.test(s)) {   // loads the ankle (dorsiflexion) without a dumbbell or a step back
+    s = s.replace(/(?:Alt\.?\s*)?(?:(?:Single|Dual)\s+)?(?:DB\s+)?(?:Deficit\s+)?Reverse\s+(?:(?:Single|Dual)\s+)?(?:DB\s+)?Lunges?/i, 'Split Squats with Plate Rotation') + J(); swapped = true;
+  }
+  if (/Heels?[- ]Elevated/i.test(s)) s = s.replace(/Heels?[- ]Elevated\s+(Goblet\s+Squats?)/i, '$1 (flat foot)') + J();   // heel raise leaves the ankle plantarflexed under load
   if (!swapped && /\b(?:DB|KB)\b/.test(s)) { flags.open = true; s += ' ‡'; }
   if (/Double[- ]?Unders?/i.test(s)) s = s.replace(/\d*\s*Double[- ]?Unders?/i, 'Bike, Ski or Row (replaces jump rope; match the working time, about 7/10)') + J();   // dynamic cardio -> bike/ski/row
   s = s.replace(/Box Jumps?(?:\s+Step Downs?)?/i, 'Box Step-Ups');
