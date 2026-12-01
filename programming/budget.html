@@ -33,6 +33,9 @@
 
   /* Page heading */
   .head { padding: 2px 4px 16px; }
+  .sumline { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--muted); padding: 2px 4px 10px; }
+  .sumline b { color: var(--ink); font-weight: 600; }
+  .head .big.bad { color: var(--bad); }
   .head .label { font-size: 13px; color: var(--muted); }
   .head .big { font-size: 46px; font-weight: 650; letter-spacing: -1px; line-height: 1.05; margin-top: 4px; }
   .head .meta { margin-top: 8px; font-size: 14px; color: var(--muted); }
@@ -306,9 +309,13 @@ const views = {
     const next = x.unpaid[0];
     const fundPct = num(x.m.budget) ? Math.min(100, 100 * num(x.m.funded) / num(x.m.budget)) : 0;
     const monthName = x.monthStart.toLocaleDateString('en-US', { month: 'long' });
+    const outPct = num(x.m.funded) > 0 ? Math.min(100, 100 * x.outflow / num(x.m.funded)) : 0;
     const head = x.mode === 'now' ? `
-        <div class="status"><b>${x.daysLeft} day${x.daysLeft > 1 ? 's' : ''}</b> till payday</div>
-        <div class="meta">${pay}${x.over.length ? ` · <button class="info" data-info>${x.over.length} over ⓘ</button>` : ''}</div>
+        <div class="label">${esc(monthName)} · available</div>
+        <div class="big ${x.available < 0 ? 'bad' : ''}">${usd(x.available)}</div>
+        <div class="bar" style="margin:10px 0 6px"><i class="${x.available < 0 ? 'bad' : 'good'}" style="width:${100 - outPct}%"></i></div>
+        <div class="meta"><b>${usd(x.m.funded)}</b> in · <b>${usd(x.outflow)}</b> out${x.over.length ? ` · <button class="info" data-info>${x.over.length} over ⓘ</button>` : ''}</div>
+        <div class="meta">${x.daysLeft} day${x.daysLeft > 1 ? 's' : ''} till payday · ${pay}</div>
         ${ui.info && x.over.length ? `<div class="note">Over: ${x.over.map(b => `${esc(b.name)} ${usd(-b.left)}`).join(' · ')}. Overspending comes out of the other envelopes.</div>` : ''}`
       : x.mode === 'future' ? `
         <div class="status">${esc(monthName)} · <b>${usd(x.m.funded)}</b> funded</div>
@@ -319,23 +326,23 @@ const views = {
     return `${picker()}
       <div class="head">${head}</div>
       <div class="card">${x.envs.map(b => envRow(b, x)).join('')}</div>
-      <div class="tiles">
+      ${(() => { const pi = planInfo(d);
+        return `<div class="tiles">
         <button class="tile" data-go="bills">
           <div class="k">Bills due</div>
           <div class="v">${usd(x.m.billsDue)}</div>
           <div class="s">${next ? `Next: ${esc(next.name)}, ${ord(next.due)}` : 'All paid'}</div>
         </button>
-        <button class="tile" data-go="plan">
-          <div class="k">Available</div>
-          <div class="v ${x.available < 0 ? 'bad' : ''}">${usd(x.available)}</div>
-          <div class="s">${usd(x.m.funded)} in · ${usd(x.outflow)} out</div>
-        </button>
-      </div>
-      ${(() => { const pi = planInfo(d); if (!pi.plans.length) return '';
-        return `<button class="tile wide" data-go="bills">
-          <div class="line"><span class="k">Klarna / Affirm</span><span class="v2">${usd(pi.total)} left</span></div>
-          <div class="s">${pi.month.length ? usd(pi.monthTotal) + ' due this month · ' : ''}next ${shortDate(pi.next.date)} (${usd(pi.next.amount, true)}) · done by ${shortDate(pi.lastDate)}</div>
-        </button>`; })()}`;
+        ${pi.plans.length ? `<button class="tile" data-go="bills">
+          <div class="k">Klarna / Affirm</div>
+          <div class="v">${usd(pi.total)}</div>
+          <div class="s">left · next ${shortDate(pi.next.date)} ${usd(pi.next.amount)}</div>
+        </button>` : `<button class="tile" data-go="plan">
+          <div class="k">Funded</div>
+          <div class="v">${usd(x.m.funded)}</div>
+          <div class="s">of ${usd(x.m.budget)}</div>
+        </button>`}
+      </div>`; })()}`;
   },
 
   spending(d, x) {
@@ -442,8 +449,10 @@ const views = {
         ${r(x.unassigned >= 0 ? 'Not assigned yet' : 'Short', `<span class="${x.unassigned >= 0 ? 'warn' : 'bad'}">${usd(Math.abs(x.unassigned), true)}</span>`)}
       </div>
       <div class="card"><h2><span>Envelopes</span><span>per month</span></h2>
-        ${d.buckets.map(b => `<div class="tx ${ui.openTx === 'env:' + b.name ? 'open' : ''}" data-envedit="${esc(b.name)}">${r(esc(b.name), usd(b.monthly))}
-          <div class="move"><div class="add" style="width:100%"><input class="envAmt" type="number" inputmode="decimal" value="${num(b.monthly)}"><button data-envsave>Save</button></div></div></div>`).join('')}
+        ${d.buckets.map(b => { const avg = (d.envAvg || {})[b.name];
+          return `<div class="tx ${ui.openTx === 'env:' + b.name ? 'open' : ''}" data-envedit="${esc(b.name)}">${r(esc(b.name) + (avg != null ? `<span class="tag">avg ${usd(avg)}</span>` : ''), usd(b.monthly))}
+          <div class="move"><div class="add" style="width:100%"><input class="envAmt" type="number" inputmode="decimal" value="${num(b.monthly)}"><button data-envsave>Save</button></div>
+            <span class="hint">For ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))} only. Months ahead fill with your 3-month average unless you set them.</span></div></div>`; }).join('')}
         ${r('Total', usd(x.envMonthly), 'total')}
         ${r('Left across envelopes this month', `<span class="${x.left < 0 ? 'bad' : ''}">${usd(x.left)}</span>`)}
       </div>
@@ -459,7 +468,10 @@ function render() {
   if (!data) {
     $('#view').innerHTML = picker() + '<div class="head"><div class="meta">Loading…</div></div>';
   } else {
-    $('#view').innerHTML = views[ui.tab](data, derive(data));
+    const x = derive(data);
+    const strip = ui.tab !== 'home' && x.mode === 'now'
+      ? `<button class="sumline" data-go="home"><b>${usd(x.available)}</b> available · <b>${usd(x.m.billsDue)}</b> bills due</button>` : '';
+    $('#view').innerHTML = strip + views[ui.tab](data, x);
   }
   const strip = document.querySelector('.months'), on = strip && strip.querySelector('.on');
   if (on) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
@@ -553,7 +565,7 @@ document.addEventListener('click', async e => {
   const envSave = t.closest('[data-envsave]');
   if (envSave) {
     const row = envSave.closest('[data-envedit]'); ui.openTx = null;
-    return act('setBucket', { name: row.dataset.envedit, amount: Number(row.querySelector('.envAmt').value) }, 'Could not save that · try again');
+    return act('setBucket', { name: row.dataset.envedit, amount: Number(row.querySelector('.envAmt').value), month: ui.month || thisYM() }, 'Could not save that · try again');
   }
   const envEdit = t.closest('[data-envedit]');
   if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
