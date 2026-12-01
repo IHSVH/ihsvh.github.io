@@ -302,7 +302,7 @@ const views = {
     const names = Object.keys(groups).sort((a, b) => ((order.indexOf(a) + 99) % 99) - ((order.indexOf(b) + 99) % 99));
     const renew = v => { const t = new Date(v); return /\d{4}-\d\d/.test(String(v)) && !isNaN(t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : String(v || ''); };
     const row = b => {
-      if (num(b.yearly) > 0) return r(`${esc(b.name)}<span class="tag">${b.renews ? 'Renews ' + esc(renew(b.renews)) : 'Yearly'}</span>`, `${usd(b.yearly, true)}/yr`);
+      if (num(b.yearly) > 0) return r(`${esc(b.name)}<span class="tag ${b.status === 'Paid' ? 'good' : ''}">${b.status === 'Paid' ? '✓ Paid · ' : ''}${b.renews ? 'renews ' + esc(renew(b.renews)) : 'yearly'}</span>`, `${usd(b.yearly, true)}/yr`);
       const tag = b.status === 'Paid' ? `<span class="tag good">✓ Paid${b.marked ? ' (marked)' : ''}</span>`
         : `<span class="tag ${b.status === 'Overdue' ? 'bad' : ''}">${num(b.due) ? 'Due ' + ord(b.due) : esc(b.status)}</span>`;
       const canMark = b.status !== 'Paid' || b.marked;
