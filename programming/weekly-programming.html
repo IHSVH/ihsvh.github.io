@@ -1364,7 +1364,7 @@ const WEEKS = [
   {
     weekOf: '2026-11-30',
     cycleWeek: 6,
-    partial: 'Mon only (SugarWOD) — Tue–Sat not yet posted; add from board photos',
+    partial: 'Mon–Tue (SugarWOD) — Wed–Sat not yet posted; add from board photos',
     days: [
       {
         id: 'monday', name: 'Monday', lift: 'Strict Press',
@@ -1386,6 +1386,41 @@ const WEEKS = [
           '15 Sit Ups',
           { gap: 1 },
           { t: 'strength-h', v: 'Strength: Week 6 Strict Press' },
+          '5 Reps @ 80%',
+          '3 Reps @ 85%',
+          '1 Rep @ 90%',
+          '1 Rep @ 80%',
+          '3 Reps @ 70%',
+          '5 Reps @ 60%',
+          { gap: 1 },
+          'Or 4 × 1 @ 95%'
+        ],
+      },
+      {
+        id: 'tuesday', name: 'Tuesday', lift: 'Back Squat',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'sub', v: 'Teams of 3 · Everyone Working at the Same Time' },
+          { gap: 1 },
+          'A – 10 Cal Bike',
+          'B – 90 Back Squats (50%)',
+          'C – Front Rack Hold (95, 115, 135)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:30' },
+          { gap: 1 },
+          'A – 8 Cal Row',
+          'B – 120 Alt. Reverse Dual DB Lunges (R/L = 2) (You Choose a Heavy Weight)',
+          'C – Plank Hold',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:30' },
+          { gap: 1 },
+          'A – 60 Double Unders',
+          'B – 120 Heels Elevated Goblet Squats (35 lb Pen Plate) (You Choose a Heavy Weight)',
+          'C – Wall Sit',
+          { gap: 1 },
+          { t: 'sub', v: 'A dictates when you rotate · B: when complete, rest, then move to the next group · C: static hold; if anyone needs to rest, everyone stops' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 6 Back Squat' },
           '5 Reps @ 80%',
           '3 Reps @ 85%',
           '1 Rep @ 90%',
@@ -11247,8 +11282,9 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
     return 'Bike, Ski or Row (replaces burpees; match the working time, about 7/10) \u2020';
   }
   const J = () => { flags.judgment = true; return ' †'; };
+  if (/\bPlank\b/i.test(s) && !/Forearm/i.test(s)) s = s.replace(/Plank/i, 'Forearm Plank') + J();   // keeps wrists out of extension
   if (!swapped && /\b(?:DB|KB)\b/.test(s)) { flags.open = true; s += ' ‡'; }
-  s = s.replace(/Double[- ]?Unders?/i, 'Single Unders (or Cal Bike)');
+  if (/Double[- ]?Unders?/i.test(s)) s = s.replace(/\d*\s*Double[- ]?Unders?/i, 'Bike, Ski or Row (replaces jump rope; match the working time, about 7/10)') + J();   // dynamic cardio -> bike/ski/row
   s = s.replace(/Box Jumps?(?:\s+Step Downs?)?/i, 'Box Step-Ups');
   if (/Box-?Overs?/i.test(s)) s = s.replace(/Box-?Overs?/i, 'Box Step-Overs') + J();
   if (/Farmer'?s Carry/i.test(s)) s = s.replace(/Farmer'?s Carry/i, 'Front-Rack, Sandbag or Yoke Carry');
