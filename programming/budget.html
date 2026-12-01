@@ -87,7 +87,7 @@
   .move button { font-size: 13px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--rule); background: var(--bg); }
   .move .hint { width: 100%; font-size: 12px; color: var(--muted); }
   .sortme { font-size: 12px; color: var(--warn); margin-left: 6px; }
-  [data-tx], [data-bill], [data-plan] { cursor: pointer; }
+  [data-tx], [data-bill], [data-plan], [data-envedit] { cursor: pointer; }
   .card > .tx:first-child .row, h2 + .tx .row { border-top: 0; }
 
   /* Month picker */
@@ -216,7 +216,10 @@ function derive(d) {
   const paycheck = num(m.budget) / 4;
   const room = Math.max(0, num(m.budget) - num(m.received));
   const nextAdd = Math.min(paycheck, room);
+  // Available = everything put in this month minus what has gone out (bills, envelopes, Klarna/Affirm).
+  const outflow = num(m.billsPaid) + num(m.bucketSpent) - sum(tx.filter(t => t.container === 'Debt'), t => t.amount);
   return {
+    outflow, available: num(m.funded) - outflow,
     m, mode, monthStart, daysLeft, envs, tx, spending, envMonthly, paycheck, room, nextAdd,
     left: sum(envs, b => b.left),
     over: envs.filter(b => num(b.left) < -0.005),
@@ -323,10 +326,9 @@ const views = {
           <div class="s">${next ? `Next: ${esc(next.name)}, ${ord(next.due)}` : 'All paid'}</div>
         </button>
         <button class="tile" data-go="plan">
-          <div class="k">Funded</div>
-          <div class="v">${usd(x.m.funded)}</div>
-          <div class="bar" style="margin:6px 0 0"><i class="good" style="width:${fundPct}%"></i></div>
-          <div class="s">of ${usd(x.m.budget)}</div>
+          <div class="k">Available</div>
+          <div class="v ${x.available < 0 ? 'bad' : ''}">${usd(x.available)}</div>
+          <div class="s">${usd(x.m.funded)} in · ${usd(x.outflow)} out</div>
         </button>
       </div>
       ${(() => { const pi = planInfo(d); if (!pi.plans.length) return '';
@@ -378,9 +380,16 @@ const views = {
       const tag = b.status === 'Paid' ? `<span class="tag good">✓ Paid${b.marked ? ' (marked)' : ''}</span>`
         : `<span class="tag ${b.status === 'Overdue' ? 'bad' : ''}">${num(b.due) ? 'Due ' + ord(b.due) : esc(b.status)}</span>`;
       const canMark = b.status !== 'Paid' || b.marked;
-      return `<div class="tx ${b.status === 'Paid' ? 'paid' : 'due'} ${ui.openTx === 'bill:' + b.name ? 'open' : ''}" ${canMark ? `data-bill="${esc(b.name)}"` : ''}>${r(esc(b.name) + tag, usd(b.amount, true))}${debtLine(b)}
-        ${canMark ? `<div class="move">${b.marked ? '<button data-mark="0">Undo: not paid</button>' : '<button data-mark="1">Mark paid this month</button>'}
-          <span class="hint">For bills paid outside this bank account.</span></div>` : ''}</div>`;
+      const counted = x.tx.filter(t => t.container === 'Bill' && t.manual && t.category === b.name);
+      const open = canMark || counted.length;
+      const shown = b.marked && num(b.paid) ? b.paid : b.amount;
+      return `<div class="tx ${b.status === 'Paid' ? 'paid' : 'due'} ${ui.openTx === 'bill:' + b.name ? 'open' : ''}" ${open ? `data-bill="${esc(b.name)}"` : ''}>${r(esc(b.name) + tag, usd(shown, true))}${debtLine(b)}
+        ${open ? `<div class="move">
+          ${b.marked ? '<button data-mark="0">Undo: not paid</button>'
+            : canMark ? `<div class="add" style="width:100%"><input class="markAmt" type="number" inputmode="decimal" step="0.01" value="${num(b.amount).toFixed(2)}"><button data-mark="1">Mark paid</button></div>
+              <span class="hint">Paid another way? The matching bank charge, if one shows up, won't count as spending.</span>` : ''}
+          ${counted.map(t => `<div class="row" style="width:100%"><span class="nm">${dayLabel(t.date)} · ${esc(t.desc)}</span><span class="amt">${usd(-t.amount, true)} <button data-unassign="${esc(t.id)}">Undo</button></span></div>`).join('')}
+        </div>` : ''}</div>`;
     };
     // Payment plans: balance left, payments left, payoff month.
     const debtLine = b => {
@@ -433,7 +442,8 @@ const views = {
         ${r(x.unassigned >= 0 ? 'Not assigned yet' : 'Short', `<span class="${x.unassigned >= 0 ? 'warn' : 'bad'}">${usd(Math.abs(x.unassigned), true)}</span>`)}
       </div>
       <div class="card"><h2><span>Envelopes</span><span>per month</span></h2>
-        ${d.buckets.filter(b => num(b.monthly) > 0).map(b => r(esc(b.name), usd(b.monthly))).join('')}
+        ${d.buckets.map(b => `<div class="tx ${ui.openTx === 'env:' + b.name ? 'open' : ''}" data-envedit="${esc(b.name)}">${r(esc(b.name), usd(b.monthly))}
+          <div class="move"><div class="add" style="width:100%"><input class="envAmt" type="number" inputmode="decimal" value="${num(b.monthly)}"><button data-envsave>Save</button></div></div></div>`).join('')}
         ${r('Total', usd(x.envMonthly), 'total')}
         ${r('Left across envelopes this month', `<span class="${x.left < 0 ? 'bad' : ''}">${usd(x.left)}</span>`)}
       </div>
@@ -537,6 +547,16 @@ document.addEventListener('click', async e => {
   const env = t.closest('[data-env]'); if (env) return go('spending', env.dataset.env);
   const tile = t.closest('[data-go]'); if (tile) return go(tile.dataset.go);
   const f = t.closest('[data-filter]'); if (f) { ui.filter = f.dataset.filter; ui.openTx = null; return render(); }
+  if (t.closest('input')) return;
+  const unassign = t.closest('[data-unassign]');
+  if (unassign) { ui.openTx = null; return act('assignBill', { id: unassign.dataset.unassign, bill: '' }, 'Could not undo that · try again'); }
+  const envSave = t.closest('[data-envsave]');
+  if (envSave) {
+    const row = envSave.closest('[data-envedit]'); ui.openTx = null;
+    return act('setBucket', { name: row.dataset.envedit, amount: Number(row.querySelector('.envAmt').value) }, 'Could not save that · try again');
+  }
+  const envEdit = t.closest('[data-envedit]');
+  if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
   const billPick = t.closest('[data-billpick]');
   if (billPick) {
     const id = billPick.closest('[data-tx]').dataset.tx;
@@ -554,7 +574,8 @@ document.addEventListener('click', async e => {
   const mark = t.closest('[data-mark]');
   if (mark) {
     const name = mark.closest('[data-bill]').dataset.bill; ui.openTx = null;
-    return act('markPaid', { name, paid: mark.dataset.mark === '1' }, 'Could not update that · try again');
+    const amt = mark.closest('[data-bill]').querySelector('.markAmt');
+    return act('markPaid', { name, paid: mark.dataset.mark === '1', amount: amt ? Number(amt.value) : undefined }, 'Could not update that · try again');
   }
   const payoff = t.closest('[data-payoff]');
   if (payoff) {
