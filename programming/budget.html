@@ -103,6 +103,11 @@
   .debt { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
   .debt b { color: var(--ink); font-weight: 600; }
 
+  /* Pull to refresh */
+  #ptr { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4px); text-align: center; font-size: 13px;
+         color: var(--muted); opacity: 0; transform: translateY(-20px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 5; }
+  #ptr.show { opacity: 1; transform: translateY(0); }
+
   /* Tab bar */
   nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(247,247,245,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
         border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
@@ -132,6 +137,7 @@
 </div>
 
 <div id="app" class="hidden">
+  <div id="ptr">Pull to refresh</div>
   <main id="view"></main>
   <div class="foot"><span id="synced"></span><button id="refresh">Refresh</button></div>
   <nav><div class="in">
@@ -392,6 +398,22 @@ function go(tab, filter) {
   ui.filter = filter || 'All'; ui.openTx = null;
   render(); window.scrollTo(0, 0);
 }
+function ptr(text) { const el = $('#ptr'); if (text) el.textContent = text; el.classList.toggle('show', !!text); }
+// Pull down from the top of the page to refresh.
+(() => {
+  let y0 = null, pulled = 0;
+  document.addEventListener('touchstart', e => { y0 = window.scrollY <= 0 && !pending ? e.touches[0].clientY : null; pulled = 0; }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    pulled = e.touches[0].clientY - y0;
+    if (pulled > 20) ptr(pulled > 80 ? 'Release to refresh' : 'Pull to refresh');
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (pulled > 80) refresh(); else if (!pending) ptr('');
+  });
+})();
 function saveMonths() { store.set('budget.months', JSON.stringify(months)); }
 
 // One call brings last, this and next month; switching months is then instant.
@@ -400,6 +422,7 @@ function refresh(sync) {
   if (pending && !sync) return pending;
   const btn = $('#refresh');
   btn.textContent = sync ? 'Checking bank…' : 'Updating…';
+  ptr(sync ? 'Checking bank…' : 'Updating…');
   pending = (async () => {
     try {
       if (sync) await call('sync');
@@ -408,7 +431,7 @@ function refresh(sync) {
     } catch (err) {
       if (err.message === 'Wrong passphrase') return lock('Wrong passphrase.');
       $('#synced').textContent = 'Offline · showing last update';
-    } finally { btn.textContent = 'Refresh'; pending = null; }
+    } finally { btn.textContent = 'Refresh'; pending = null; ptr(''); }
   })();
   return pending;
 }
