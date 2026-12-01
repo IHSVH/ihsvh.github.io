@@ -108,9 +108,16 @@
   .tx.due .row .amt { font-weight: 600; }
 
   /* Pull to refresh */
-  #ptr { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4px); text-align: center; font-size: 13px;
-         color: var(--muted); opacity: 0; transform: translateY(-20px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 5; }
-  #ptr.show { opacity: 1; transform: translateY(0); }
+  #ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); z-index: 50; pointer-events: none;
+         display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 20px;
+         background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+         box-shadow: 0 4px 16px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.06);
+         font-size: 13.5px; font-weight: 500; color: var(--ink);
+         opacity: 0; transform: translate(-50%, -24px); transition: opacity .2s, transform .2s; }
+  #ptr.show { opacity: 1; transform: translate(-50%, 0); }
+  #ptr .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--track); border-top-color: var(--ink); display: none; }
+  #ptr.busy .spin { display: block; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   /* Tab bar */
   nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(247,247,245,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
@@ -141,7 +148,7 @@
 </div>
 
 <div id="app" class="hidden">
-  <div id="ptr">Pull to refresh</div>
+  <div id="ptr"><i class="spin"></i><span>Pull to refresh</span></div>
   <main id="view"></main>
   <div class="foot"><span id="synced"></span><button id="refresh">Refresh</button></div>
   <nav><div class="in">
@@ -406,7 +413,7 @@ function go(tab, filter) {
   ui.filter = filter || 'All'; ui.openTx = null;
   render(); window.scrollTo(0, 0);
 }
-function ptr(text) { const el = $('#ptr'); if (text) el.textContent = text; el.classList.toggle('show', !!text); }
+function ptr(text, busy) { const el = $('#ptr'); if (text) el.querySelector('span').textContent = text; el.classList.toggle('show', !!text); el.classList.toggle('busy', !!busy); }
 // Pull down from the top of the page to refresh.
 (() => {
   let y0 = null, pulled = 0;
@@ -430,7 +437,7 @@ function refresh(sync) {
   if (pending && !sync) return pending;
   const btn = $('#refresh');
   btn.textContent = sync ? 'Checking bank…' : 'Updating…';
-  ptr(sync ? 'Checking bank…' : 'Updating…');
+  ptr(sync ? 'Checking bank…' : 'Updating…', true);
   pending = (async () => {
     try {
       if (sync) await call('sync');
