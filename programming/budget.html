@@ -316,7 +316,7 @@ function envRow(b, x) {
     ${cover}
     ${open ? `<div class="envdetail">
       ${r('Monthly amount', usd(monthly, true))}${r('Deposited so far', usd(funded, true))}${Math.abs(carry) >= 0.5 ? r('Carried from ' + prevName, usd(carry, true)) : ''}${r('Spent', usd(spent, true))}${r('Left now', usd(left, true))}
-      ${recent.length ? `<div class="day">Recent</div>${recent.map(t => r(`${dayLabel(t.date)} · ${esc(t.desc)}`, usd(-t.amount, true))).join('')}` : ''}
+      ${recent.length ? `<div class="day">Recent</div>${recent.map(t => r(`${dayLabel(t.date)} · ${esc(nameOf(t))}`, usd(-t.amount, true))).join('')}` : ''}
       <button class="link" data-envall="${esc(b.name)}">All purchases →</button>
       <div class="add"><input class="envAmtOne" type="number" inputmode="decimal" value="${monthly}" aria-label="Monthly amount"><button data-envone="${esc(b.name)}">Set ${mName}</button></div>
       <div class="add"><input class="fundAmt" type="number" inputmode="decimal" placeholder="Add money to ${mName}"><button data-fund>Add</button></div>
@@ -374,6 +374,31 @@ function picker() {
     ${ui.busy ? `<span class="busy">${esc(ui.busy)}</span>` : ''}</div>`;
 }
 
+// Readable names for bank text: your renames first, then a cleanup of processor codes and city/state tails.
+let NAMES = [];
+const ALIAS = [[/clrclubpilate/i, 'Club Pilates'], [/^(gdf|gooddayfarm)\b/i, 'Good Day Farm']];
+function cleanName(raw) {
+  let s = String(raw || '').trim(); const caps = s === s.toUpperCase();
+  for (const [re, n] of ALIAS) if (re.test(s)) return n;
+  s = s.replace(/^(recurring|pos|debit card purchase|purchase|checkcard \d+)\s+/i, '')
+    .replace(/^(sq|tst|pp|py|sp|dd|ub|ls)\s?\*\s*/i, '')        // Square, Toast, PayPal, … prefixes
+    .replace(/^tst(?=[a-z]{4})/i, '')                              // Toast with the * dropped (Tstariake)
+    .replace(/^uep(?=[a-z])/i, '')                                // Clover/UEP prefix (UEPCORNER 21)
+    .replace(/\s+(square purchase|via \w+|llc|inc|co number|ste)\b.*$/i, '')
+    .replace(/\s+-\s+.*$/, '')                                   // "Affirm - Affirm"
+    .replace(/\s+#?\d{4,}.*$/, '')                               // store / reference numbers
+    .replace(/\s+(springfield|glen|fremont)(\s+[a-z]{2})?$/i, '')
+    .replace(/\s+[NSEW]\s+\w+(\s+(ave|st|rd|blvd|dr))?$/i, '')      // street tail ("S Fremont Ave", "W Battlefield")
+    .replace(/\s+[A-Z]{2}$/, m => caps || /^\s+(MO|KS|CA|AR|OK|IL|TX|NY)$/i.test(m) ? '' : m)
+    .trim();
+  if (caps || s === s.toLowerCase()) s = s.split(' ').map(w => /&/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  return s || String(raw);
+}
+function nameOf(t) {
+  const d = String(t.desc || '').toLowerCase(), hit = NAMES.find(n => d.indexOf(n[0]) !== -1);
+  return hit ? hit[1] : cleanName(t.desc);
+}
+
 // One charge, tappable to move it (envelope, bill, or month).
 function txRow(t, d, x, o) {
   const choices = d.buckets.map(b => b.name).concat('Not spending');
@@ -386,12 +411,14 @@ function txRow(t, d, x, o) {
       const mName = dt => dt.toLocaleDateString('en-US', { month: 'short' });
       const monthBtns = `<span class="hint" style="width:100%;margin-top:4px">Count it in another month:</span><button data-movemonth="-1">${mName(prevM)}</button><button data-movemonth="1">${mName(nextM)}</button>`;
       return `<div class="tx ${isBill ? 'billtx' : ''} ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
-        <div class="row"><span class="nm">${esc(t.desc)}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : o.tag ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
+        <div class="row"><span class="nm">${esc(nameOf(t))}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : o.tag ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
           <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}${o.review ? `<button class="okbtn" data-ok="${esc(t.id)}" aria-label="Looks right">✓</button>` : ''}</span></div>
         ${tappable ? `<div class="move">${isBill ? `<span class="hint" style="width:100%">Counted toward ${esc(t.category || 'a bill')}.</span>${t.manual ? `<button data-unassign="${esc(t.id)}">Undo</button>` : ''}` : ''}<span class="hint" style="width:100%">Move to envelope:</span>${choices.filter(c => c !== t.bucket).map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
-          <label class="hint always"><input type="checkbox" class="alwaysChk"> Also future “${esc(String(t.desc).toLowerCase())}”</label>
+          <label class="hint always"><input type="checkbox" class="alwaysChk"> Also future “${esc(nameOf(t))}”</label>
           <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill:</span>
-          ${billChoices.filter(n => n !== t.category).map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}</div>` : ''}
+          ${billChoices.filter(n => n !== t.category).map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}
+          <span class="hint" style="width:100%;margin-top:6px">Bank shows “${esc(t.desc)}”${t.pending ? ' · pending' : ''}</span>
+          <div class="add" style="width:100%;padding:2px 0 0"><input class="nameIn" value="${esc(nameOf(t))}" aria-label="Name"><button data-rename>Rename</button></div></div>` : ''}
       </div>`;
 }
 
@@ -508,7 +535,7 @@ const views = {
           ${b.marked ? '<button data-mark="0">Undo: not paid</button>'
             : canMark ? `<div class="add" style="width:100%"><input class="markAmt" type="number" inputmode="decimal" step="0.01" value="${num(b.amount).toFixed(2)}"><button data-mark="1">Mark paid</button></div>
               <span class="hint">Paid another way? The matching bank charge, if one shows up, won't count as spending.</span>` : ''}
-          ${counted.map(t => `<div class="row" style="width:100%"><span class="nm">${dayLabel(t.date)} · ${esc(t.desc)}</span><span class="amt">${usd(-t.amount, true)} <button data-unassign="${esc(t.id)}">Undo</button></span></div>`).join('')}
+          ${counted.map(t => `<div class="row" style="width:100%"><span class="nm">${dayLabel(t.date)} · ${esc(nameOf(t))}</span><span class="amt">${usd(-t.amount, true)} <button data-unassign="${esc(t.id)}">Undo</button></span></div>`).join('')}
         </div>` : ''}</div>`;
     };
     // Payment plans: balance left, payments left, payoff month.
@@ -581,6 +608,7 @@ function render() {
   if (!data) {
     $('#view').innerHTML = picker() + '<div class="head"><div class="meta">Loading…</div></div>';
   } else {
+    NAMES = data.names || [];
     const x = derive(data);
     const strip = ui.tab !== 'home' && x.mode === 'now'
       ? `<button class="sumline" data-go="home"><b>${usd(x.available)}</b> available · <b>${usd(x.m.billsDue)}</b> bills due</button>` : '';
@@ -776,6 +804,14 @@ document.addEventListener('click', async e => {
   }
   const envEdit = t.closest('[data-envedit]');
   if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
+  const ren = t.closest('[data-rename]');
+  if (ren) {
+    const tx = ren.closest('[data-tx]'), text = tx.dataset.desc.toLowerCase(), name = tx.querySelector('.nameIn').value.trim();
+    NAMES = NAMES.filter(n => n[0] !== text); if (name) NAMES.unshift([text, name]);
+    Object.values(months).forEach(m => { if (m) m.names = NAMES; });
+    ui.openTx = null; render();
+    return act('setName', { text, name }, 'Could not rename that · try again');
+  }
   const mm = t.closest('[data-movemonth]');
   if (mm) {
     const id = mm.closest('[data-tx]').dataset.tx; markReviewed([id]);
