@@ -116,6 +116,9 @@
   .tx.open .move { display: flex; }
   .move button { font-size: 13px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--rule); background: var(--bg); }
   .move .hint { width: 100%; font-size: 12px; color: var(--muted); }
+  .move .always { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .addenv { gap: 8px; }
+  #newEnvName { flex: 1; min-width: 0; text-align: left; }
   .sortme { font-size: 12px; color: var(--warn); margin-left: 6px; }
   [data-tx], [data-bill], [data-plan], [data-envedit], [data-aside] { cursor: pointer; }
   .card > .tx:first-child .row, h2 + .tx .row { border-top: 0; }
@@ -274,6 +277,7 @@ function envEditCard(d, x) {
           return `<div class="row"><span class="nm">${esc(b.name)}${avg != null ? `<button class="chipavg" data-avg="${avg}">avg ${usd(avg)}</button>` : ''}</span>
             <span class="amt"><span class="cur">$</span><input class="envIn" data-name="${esc(b.name)}" type="number" inputmode="decimal" value="${num(b.monthly)}"></span></div>`; }).join('')}
         <div class="row total"><span class="nm" id="envLeftLbl">${x.unassigned >= 0 ? 'Left to assign' : 'Over by'}</span><span class="amt" id="envLeft" data-room="${num(m.bucketBudget)}">${usd(Math.abs(x.unassigned))}</span></div>
+        <div class="row addenv"><input id="newEnvName" class="envIn" data-skip type="text" placeholder="New envelope" autocomplete="off"><span class="amt"><span class="cur">$</span><input id="newEnvAmt" class="envIn" data-skip type="number" inputmode="decimal" placeholder="0"></span><button class="link" data-envadd>Add</button></div>
         <button class="save" data-envsaveall>Save ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</button>
         <div class="hint" style="margin-top:8px">Months ahead fill with your 3-month average unless you set them.</div>
       </div>`;
@@ -405,7 +409,7 @@ const views = {
     if (!names.includes(ui.filter)) ui.filter = 'All';
     const list = x.spending.filter(t => ui.filter === 'All' || t.bucket === ui.filter);
     const env = d.buckets.find(b => b.name === ui.filter);
-    const choices = d.buckets.map(b => b.name).filter(n => n !== MISC).concat('Not spending');
+    const choices = d.buckets.map(b => b.name).concat('Not spending');
     const billChoices = d.bills.filter(b => !(num(b.yearly) > 0)).map(b => b.name);
     const byDay = {};
     list.forEach(t => { const k = new Date(t.date).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
@@ -418,10 +422,10 @@ const views = {
       return `<div class="tx ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
         <div class="row"><span class="nm">${esc(t.desc)}${ui.filter === 'All' ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
           <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}</span></div>
-        ${tappable ? `<div class="move">${canMove ? `${choices.map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
-          <span class="hint">Future “${esc(String(t.desc).toLowerCase())}” purchases go there too.</span>
-          <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill (just this one):</span>
-          ${billChoices.map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}` : ''}${monthBtns}</div>` : ''}
+        ${tappable ? `<div class="move"><span class="hint" style="width:100%">Move to envelope:</span>${choices.filter(c => c !== t.bucket).map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
+          <label class="hint always"><input type="checkbox" class="alwaysChk"> Also future “${esc(String(t.desc).toLowerCase())}”</label>
+          <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill:</span>
+          ${billChoices.map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}</div>` : ''}
       </div>`;
     }).join('')).join('');
     return `
@@ -596,7 +600,7 @@ async function act(action, extra, failMsg) {
 
 function envTotal() {
   const el = $('#envLeft'); if (!el) return;
-  let total = 0; document.querySelectorAll('.envIn').forEach(i => { total += Math.max(0, Number(i.value) || 0); });
+  let total = 0; document.querySelectorAll('.envIn:not([data-skip])').forEach(i => { total += Math.max(0, Number(i.value) || 0); });
   const left = Number(el.dataset.room) - total;
   el.textContent = usd(Math.abs(left)); el.className = 'amt ' + (left < 0 ? 'bad' : '');
   $('#envLeftLbl').textContent = left >= 0 ? 'Left to assign' : 'Over by';
@@ -656,9 +660,15 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-envcancel]')) { ui.editEnv = false; return render(); }
   const avgChip = t.closest('[data-avg]');
   if (avgChip) { const inp = avgChip.closest('.row').querySelector('.envIn'); inp.value = avgChip.dataset.avg; envTotal(); return; }
+  if (t.closest('[data-envadd]')) {
+    const name = $('#newEnvName').value.trim(); if (!name) return;
+    ui.editEnv = false; ui.busy = 'Adding…'; render();
+    await act('addBucket', { name, amount: Number($('#newEnvAmt').value) || 0, month: ui.month || thisYM() }, 'Could not add that · try again');
+    ui.busy = ''; return render();
+  }
   if (t.closest('[data-envsaveall]')) {
     const ym = ui.month || thisYM(), d = months[ym], amounts = {};
-    document.querySelectorAll('.envIn').forEach(i => { amounts[i.dataset.name] = Math.max(0, Number(i.value) || 0); });
+    document.querySelectorAll('.envIn:not([data-skip])').forEach(i => { amounts[i.dataset.name] = Math.max(0, Number(i.value) || 0); });
     // Show the new amounts at once; the sheet catches up in the background.
     if (d) d.buckets.forEach(b => { if (b.name in amounts) b.monthly = amounts[b.name]; });
     ui.editEnv = false; render();
@@ -666,7 +676,7 @@ document.addEventListener('click', async e => {
     catch (err) { $('#synced').textContent = 'Could not save envelopes · try again'; }
     return render();
   }
-  if (t.closest('input')) return;
+  if (t.closest('input') || t.closest('label.always')) return;
   const asideSave = t.closest('[data-asidesave]'), asideDel = t.closest('[data-asidedel]');
   if (asideSave || asideDel) {
     const row = (asideSave || asideDel).closest('[data-aside]'); ui.openTx = null;
@@ -711,8 +721,10 @@ document.addEventListener('click', async e => {
   const pick = t.closest('[data-tx] .move button');
   if (pick) {
     const tx = pick.closest('[data-tx]'), id = tx.dataset.tx, bucket = pick.dataset.bucket;
+    const always = tx.querySelector('.alwaysChk')?.checked && bucket !== 'Not spending' && bucket !== MISC;
     sorted.add(id); ui.openTx = null; render();
-    await act('assignBucket', { id, bucket, text: bucket === 'Not spending' ? '' : tx.dataset.desc }, 'Could not move that · try again');
+    if (always) await call('assignBucket', { id, bucket, text: tx.dataset.desc }).catch(() => {});
+    await act('setTxBucket', { id, bucket }, 'Could not move that · try again');
     sorted.delete(id); return render();
   }
   const mark = t.closest('[data-mark]');
