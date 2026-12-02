@@ -8,14 +8,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Budget">
-<meta name="theme-color" content="#F7F7F5">
+<meta name="theme-color" content="#E8E5E0">
 <title>Budget</title>
 <link rel="apple-touch-icon" href="budget-icon.png">
 <link rel="icon" type="image/png" href="budget-icon.png">
 <style>
   :root {
-    --bg: #F7F7F5; --card: #FFFFFF; --ink: #1D1D1B; --ink2: #4A4945; --muted: #8A8984; --rule: #ECEBE6;
-    --track: #EEEDE8; --fill: #1D1D1B; --good: #2E7D4F; --warn: #B7791F; --bad: #B3261E; --badbg: #FBEDEC;
+    --bg: #E8E5E0; --card: #FFFFFF; --soft: #F3F1EC; --warm: #FBF3EA; --ink: #1C1B19; --ink2: #4A4741; --muted: #6B675F; --rule: #EFECE6;
+    --track: #F1EFEA; --fill: #1C1B19; --good: #2E6B43; --goodbg: #EAF1EA; --accent: #E8692B; --warn: #B4501D; --warnbg: #FCE7DB; --bad: #B3261E; --badbg: #FBEDEC;
     --tabh: 58px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -34,7 +34,7 @@
 
   /* Page heading */
   .head { padding: 2px 4px 16px; }
-  .sumline { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--muted); padding: 2px 4px 10px; }
+  .sumline { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--muted); padding: 10px 14px; margin-bottom: 12px; background: var(--soft); border-radius: 18px; }
   .sumline b { color: var(--ink); font-weight: 600; }
   .head .big.bad { color: var(--bad); }
   .head .label { font-size: 13px; color: var(--muted); }
@@ -44,7 +44,7 @@
   .head .status b { font-weight: 650; }
   .head .meta b { color: var(--ink); font-weight: 600; }
 
-  .card { background: var(--card); border-radius: 16px; padding: 4px 16px; margin-bottom: 12px; }
+  .card { background: var(--card); border-radius: 22px; padding: 4px 16px; margin-bottom: 12px; }
   .card h2 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 12px 0 2px; display: flex; justify-content: space-between; }
   .info { color: var(--bad); font-size: 14px; }
   .note { margin-top: 8px; font-size: 13px; color: var(--bad); }
@@ -54,8 +54,8 @@
   .envhead { display: block; width: 100%; text-align: left; padding: 13px 0 12px; }
   .bar3 { display: flex; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; margin: 8px 0 6px; }
   .bar3 i { display: block; height: 100%; }
-  .bar3 .sp { background: var(--ink); } .bar3 .sp.bad { background: var(--bad); } .bar3 .sp.warn { background: #C9772E; }
-  .bar3 .av { background: #B9D3BF; }
+  .bar3 .sp { background: var(--ink); } .bar3 .sp.bad { background: var(--bad); } .bar3 .sp.warn { background: var(--accent); }
+  .bar3 .av { background: #CFE0D2; }
   .sub .soon { color: #9A4316; font-weight: 600; }
   .envdetail { padding: 0 0 14px; }
   .envdetail .add { margin-top: 10px; }
@@ -71,7 +71,7 @@
 
   /* Tiles */
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-  .tile { background: var(--card); border-radius: 16px; padding: 14px 16px; text-align: left; }
+  .tile { background: var(--card); border-radius: 22px; padding: 14px 16px; text-align: left; }
   .tile .k { font-size: 13px; color: var(--muted); }
   .tile .v { font-size: 22px; font-weight: 650; margin-top: 4px; letter-spacing: -.3px; }
   .tile .s { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
@@ -89,7 +89,7 @@
   .envedit .row { align-items: center; }
   .envedit .amt { display: flex; align-items: center; gap: 2px; }
   .envedit .cur { color: var(--muted); }
-  .envIn { width: 84px; font: inherit; text-align: right; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); }
+  .envIn { width: 84px; font: inherit; text-align: right; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--soft); }
   .envIn::-webkit-inner-spin-button, .envIn::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .envedit .hint { font-size: 12px; color: var(--muted); }
   .chipavg { margin-left: 8px; font-size: 12px; padding: 3px 8px; border-radius: 10px; background: var(--track); color: var(--muted); }
@@ -114,9 +114,18 @@
   /* Moving a Miscellaneous purchase */
   .tx .move { display: none; flex-wrap: wrap; gap: 6px; padding: 2px 0 12px; }
   .tx.open .move { display: flex; }
-  .move button { font-size: 13px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--rule); background: var(--bg); }
+  .move button { font-size: 13px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--rule); background: var(--soft); }
   .move .hint { width: 100%; font-size: 12px; color: var(--muted); }
   .tx.billtx > .row { opacity: .55; }
+  .duecard { background: var(--warm); }
+  .review h2 b { color: var(--ink); font-weight: 600; }
+  .okbtn { margin-left: 10px; width: 28px; height: 28px; border-radius: 14px; background: var(--soft); font-size: 13px; color: var(--ink2); }
+  .tx .move .cover { border-color: var(--warnbg); background: var(--warnbg); color: var(--warn); }
+  .sub .carry { color: var(--good); } .sub .carry.neg { color: var(--warn); }
+  .roll { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); margin: 10px 0 2px; }
+  .coverbox { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .coverbox .hint { width: 100%; font-size: 12px; color: var(--warn); }
+  .coverbox button { font-size: 13px; padding: 6px 10px; border-radius: 14px; background: var(--warnbg); color: var(--warn); }
   .tx.billtx.open > .row { opacity: 1; }
   .row .tag.billtag { border: 1px solid var(--rule); border-radius: 10px; padding: 1px 7px; }
   .move .always { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
@@ -134,7 +143,7 @@
   .months button.on { background: var(--ink); color: #fff; }
   .months .busy { font-size: 12.5px; color: var(--muted); align-self: center; margin-left: 4px; }
   .add { display: flex; gap: 8px; padding: 10px 0 14px; }
-  .add input { font: inherit; flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); }
+  .add input { font: inherit; flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--soft); }
   .add button { padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; }
   .pill { display: inline-block; margin-top: 10px; font-size: 13.5px; padding: 7px 12px; border-radius: 16px; background: var(--ink); color: #fff; }
 
@@ -143,9 +152,8 @@
   .debt b { color: var(--ink); font-weight: 600; }
 
   /* Bills: the still-due card stands apart */
-  .duecard { background: #FBF3E4; box-shadow: inset 0 0 0 1px #EEDDBD; }
-  .duecard h2 { color: var(--warn); font-weight: 600; }
-  .duecard .row { border-top-color: #EEDDBD; }
+  .duecard h2 { color: var(--ink); font-weight: 600; }
+  .duecard .row { border-top-color: #F0E4D4; }
   /* Bills: paid rows recede, unpaid stay dark */
   .tx.paid .row .nm, .tx.paid .row .amt { color: var(--muted); }
   .tx.due .row .amt { font-weight: 600; }
@@ -163,7 +171,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* Tab bar */
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(247,247,245,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(232,229,224,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
         border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
   nav .in { display: flex; max-width: 520px; margin: 0 auto; height: var(--tabh); }
   nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--muted); }
@@ -297,16 +305,22 @@ function envRow(b, x) {
   const open = ui.openEnv === b.name;
   const recent = open ? x.spending.filter(t => t.bucket === b.name && num(t.amount) < 0).slice(0, 5) : [];
   const mName = esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }));
+  const carry = num(b.carry), prevName = new Date(x.monthStart.getFullYear(), x.monthStart.getMonth() - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+  const carryTxt = Math.abs(carry) >= 0.5 ? ` · <span class="carry ${carry < 0 ? 'neg' : ''}">${carry < 0 ? '−' : '+'}${usd(Math.abs(carry))} from ${prevName}</span>` : '';
+  const donors = left < -0.005 && x.mode === 'now' ? x.envs.filter(o => o.name !== b.name && num(o.left) >= 1).sort((p, q) => num(q.left) - num(p.left)) : [];
+  const cover = donors.length ? `<div class="coverbox"><span class="hint">Cover ${usd(-left)} from:</span>${donors.map(o => `<button data-cover="${esc(o.name)}" data-over="${esc(b.name)}">${esc(o.name)} · ${usd(Math.min(-left, num(o.left)))}</button>`).join('')}</div>` : '';
   return `<div class="env ${open ? 'open' : ''}"><button class="envhead" data-env="${esc(b.name)}">
     <div class="line"><span>${esc(b.name)}</span><span class="left ${st}">${left < 0 ? 'over ' + usd(-left) : usd(left) + (x.mode === 'now' ? ' now' : ' left')}</span></div>
     <div class="bar3"><i class="sp ${st}" style="width:${wSpent}%"></i><i class="av" style="width:${wLeft}%"></i></div>
-    <div class="sub">${pace}${usd(spent)} spent${add >= 1 ? ` · +${usd(add)} ${DAYS[PAYDAY]}` : ''} · ${usd(monthly)}/mo${sort}</div></button>
+    <div class="sub">${pace}${usd(spent)} spent${add >= 1 ? ` · +${usd(add)} ${DAYS[PAYDAY]}` : ''} · ${usd(monthly)}/mo${carryTxt}${sort}</div></button>
+    ${cover}
     ${open ? `<div class="envdetail">
-      ${r('Monthly amount', usd(monthly, true))}${r('Deposited so far', usd(funded, true))}${r('Spent', usd(spent, true))}${r('Left now', usd(left, true))}
+      ${r('Monthly amount', usd(monthly, true))}${r('Deposited so far', usd(funded, true))}${Math.abs(carry) >= 0.5 ? r('Carried from ' + prevName, usd(carry, true)) : ''}${r('Spent', usd(spent, true))}${r('Left now', usd(left, true))}
       ${recent.length ? `<div class="day">Recent</div>${recent.map(t => r(`${dayLabel(t.date)} · ${esc(t.desc)}`, usd(-t.amount, true))).join('')}` : ''}
       <button class="link" data-envall="${esc(b.name)}">All purchases →</button>
       <div class="add"><input class="envAmtOne" type="number" inputmode="decimal" value="${monthly}" aria-label="Monthly amount"><button data-envone="${esc(b.name)}">Set ${mName}</button></div>
       <div class="add"><input class="fundAmt" type="number" inputmode="decimal" placeholder="Add money to ${mName}"><button data-fund>Add</button></div>
+      ${b.name !== MISC ? `<label class="roll"><input type="checkbox" data-roll="${esc(b.name)}" ${b.roll ? 'checked' : ''}> Carry leftover (or overspending) into next month</label>` : ''}
     </div>` : ''}</div>`;
 }
 const r = (k, v, cls) => `<div class="row ${cls || ''}"><span class="nm">${k}</span><span class="amt">${v}</span></div>`;
@@ -360,6 +374,43 @@ function picker() {
     ${ui.busy ? `<span class="busy">${esc(ui.busy)}</span>` : ''}</div>`;
 }
 
+// One charge, tappable to move it (envelope, bill, or month).
+function txRow(t, d, x, o) {
+  const choices = d.buckets.map(b => b.name).concat('Not spending');
+  const billChoices = d.bills.filter(b => !(num(b.yearly) > 0)).map(b => b.name);
+
+      const isBill = t.container === 'Bill';
+      const canMove = !isBill && t.bucket === MISC && num(t.amount) < 0;
+      const tappable = num(t.amount) < 0;
+      const ms = new Date(x.monthStart), prevM = new Date(ms.getFullYear(), ms.getMonth() - 1, 1), nextM = new Date(ms.getFullYear(), ms.getMonth() + 1, 1);
+      const mName = dt => dt.toLocaleDateString('en-US', { month: 'short' });
+      const monthBtns = `<span class="hint" style="width:100%;margin-top:4px">Count it in another month:</span><button data-movemonth="-1">${mName(prevM)}</button><button data-movemonth="1">${mName(nextM)}</button>`;
+      return `<div class="tx ${isBill ? 'billtx' : ''} ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
+        <div class="row"><span class="nm">${esc(t.desc)}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : o.tag ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
+          <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}${o.review ? `<button class="okbtn" data-ok="${esc(t.id)}" aria-label="Looks right">✓</button>` : ''}</span></div>
+        ${tappable ? `<div class="move">${isBill ? `<span class="hint" style="width:100%">Counted toward ${esc(t.category || 'a bill')}.</span>${t.manual ? `<button data-unassign="${esc(t.id)}">Undo</button>` : ''}` : ''}<span class="hint" style="width:100%">Move to envelope:</span>${choices.filter(c => c !== t.bucket).map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
+          <label class="hint always"><input type="checkbox" class="alwaysChk"> Also future “${esc(String(t.desc).toLowerCase())}”</label>
+          <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill:</span>
+          ${billChoices.filter(n => n !== t.category).map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}</div>` : ''}
+      </div>`;
+}
+
+// To review: new posted charges this device hasn't confirmed yet.
+const reviewed = new Set(JSON.parse(store.get('budget.rv') || '[]'));
+let reviewSince = store.get('budget.rvSince');
+if (!reviewSince) { reviewSince = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10); store.set('budget.rvSince', reviewSince); }
+function markReviewed(ids) { ids.forEach(id => reviewed.add(String(id))); store.set('budget.rv', JSON.stringify([...reviewed].slice(-800))); }
+const reviewQueue = x => x.tx.filter(t => num(t.amount) < 0 && (t.container === 'Spending' || t.container === 'Bill') && !t.pending
+  && String(t.date).slice(0, 10) >= reviewSince && !reviewed.has(String(t.id)) && !sorted.has(String(t.id)))
+  .sort((a, b) => new Date(b.date) - new Date(a.date));
+function reviewCard(d, x) {
+  if (x.mode !== 'now') return '';
+  const q = reviewQueue(x); if (!q.length) return '';
+  return `<div class="card review"><h2><span><b>To review</b> · ${q.length}</span><button class="link" data-okall>All look right</button></h2>
+    ${q.slice(0, 6).map(t => txRow(t, d, x, { tag: true, review: true })).join('')}
+    ${q.length > 6 ? `<div class="row"><span class="muted">+${q.length - 6} more after these</span></div>` : ''}</div>`;
+}
+
 /* ---------- tabs ---------- */
 const views = {
   home(d, x) {
@@ -387,6 +438,7 @@ const views = {
         <div class="status">${esc(monthName)} · <b>ended</b></div>`;
     return `${picker()}
       <div class="head">${head}</div>
+      ${reviewCard(d, x)}
       ${ui.editEnv ? envEditCard(d, x) : `<div class="card"><h2><span>Envelopes</span><button class="link" data-envedit-all>Edit</button></h2>${x.envs.map(b => envRow(b, x)).join('')}</div>`}
       ${(() => { const pi = planInfo(d);
         return `<div class="tiles">
@@ -415,26 +467,9 @@ const views = {
     const list = ui.filter === 'Bills' ? billTx : ui.filter === 'All' ? envList.concat(billTx).sort((a, b) => new Date(b.date) - new Date(a.date)) : envList;
     const counted = ui.filter === 'Bills' ? billTx : envList;
     const env = d.buckets.find(b => b.name === ui.filter);
-    const choices = d.buckets.map(b => b.name).concat('Not spending');
-    const billChoices = d.bills.filter(b => !(num(b.yearly) > 0)).map(b => b.name);
     const byDay = {};
     list.forEach(t => { const k = new Date(t.date).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
-    const rows = Object.keys(byDay).map(k => `<div class="day">${dayLabel(byDay[k][0].date)}</div>` + byDay[k].map(t => {
-      const isBill = t.container === 'Bill';
-      const canMove = !isBill && t.bucket === MISC && num(t.amount) < 0;
-      const tappable = num(t.amount) < 0;
-      const ms = new Date(x.monthStart), prevM = new Date(ms.getFullYear(), ms.getMonth() - 1, 1), nextM = new Date(ms.getFullYear(), ms.getMonth() + 1, 1);
-      const mName = dt => dt.toLocaleDateString('en-US', { month: 'short' });
-      const monthBtns = `<span class="hint" style="width:100%;margin-top:4px">Count it in another month:</span><button data-movemonth="-1">${mName(prevM)}</button><button data-movemonth="1">${mName(nextM)}</button>`;
-      return `<div class="tx ${isBill ? 'billtx' : ''} ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
-        <div class="row"><span class="nm">${esc(t.desc)}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : ui.filter === 'All' ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
-          <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}</span></div>
-        ${tappable ? `<div class="move">${isBill ? `<span class="hint" style="width:100%">Counted toward ${esc(t.category || 'a bill')}.</span>${t.manual ? `<button data-unassign="${esc(t.id)}">Undo</button>` : ''}` : ''}<span class="hint" style="width:100%">Move to envelope:</span>${choices.filter(c => c !== t.bucket).map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
-          <label class="hint always"><input type="checkbox" class="alwaysChk"> Also future “${esc(String(t.desc).toLowerCase())}”</label>
-          <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill:</span>
-          ${billChoices.filter(n => n !== t.category).map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}</div>` : ''}
-      </div>`;
-    }).join('')).join('');
+    const rows = Object.keys(byDay).map(k => `<div class="day">${dayLabel(byDay[k][0].date)}</div>` + byDay[k].map(t => txRow(t, d, x, { tag: ui.filter === 'All' })).join('')).join('');
     return `
       ${picker()}
       <div class="head">
@@ -453,7 +488,15 @@ const views = {
     const names = Object.keys(groups).sort((a, b) => ((order.indexOf(a) + 99) % 99) - ((order.indexOf(b) + 99) % 99));
     const renew = v => { const t = new Date(v); return /\d{4}-\d\d/.test(String(v)) && !isNaN(t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : String(v || ''); };
     const row = b => {
-      if (num(b.yearly) > 0) return `<div class="tx ${b.status === 'Paid' ? 'paid' : 'due'}">${r(`${esc(b.name)}<span class="tag ${b.status === 'Paid' ? 'good' : ''}">${b.status === 'Paid' ? '✓ Paid · ' : ''}${b.renews ? 'renews ' + esc(renew(b.renews)) : 'yearly'}</span>`, `${usd(b.yearly, true)}/yr`)}</div>`;
+      if (num(b.yearly) > 0) {
+        // Set aside 1/12 each month; the renewal charge is paid from what's saved.
+        let next = b.renews ? new Date(b.renews) : null; const today = new Date();
+        if (next && !isNaN(next)) while (next < today) next.setFullYear(next.getFullYear() + 1);
+        const monthsLeft = next && !isNaN(next) ? (next.getFullYear() - today.getFullYear()) * 12 + next.getMonth() - today.getMonth() : null;
+        const saved = monthsLeft == null ? null : Math.min(num(b.yearly), num(b.yearly) * (12 - monthsLeft) / 12);
+        const renewed = x.tx.some(t => t.container === 'Bill' && t.category === b.name);
+        return `<div class="tx paid">${r(`${esc(b.name)}<span class="tag ${renewed ? 'good' : ''}">${renewed ? '✓ Renewed · ' : ''}${saved != null ? `${usd(saved)} saved · renews ${next.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'yearly'}</span>`, `${usd(b.yearly, true)}/yr`)}</div>`;
+      }
       const tag = b.status === 'Paid' ? `<span class="tag pill good">✓ Paid${b.marked ? ' (marked)' : ''}</span>`
         : `<span class="tag pill ${x.mode === 'now' ? dueCls(b) : 'due'}">${num(b.due) ? 'Due ' + ord(b.due) : esc(b.status)}</span>`;
       const canMark = b.status !== 'Paid' || b.marked;
@@ -638,6 +681,11 @@ async function openMonth(ym) {
   }, { passive: true });
 })();
 
+document.addEventListener('change', e => {
+  const roll = e.target.closest('[data-roll]');
+  if (roll) act('setRollover', { name: roll.dataset.roll, on: roll.checked }, 'Could not save that · try again');
+});
+
 document.addEventListener('click', async e => {
   const t = e.target;
   const tab = t.closest('nav button'); if (tab) return go(tab.dataset.tab);
@@ -646,6 +694,23 @@ document.addEventListener('click', async e => {
     return openMonth(mon.dataset.month);
   }
   if (t.closest('[data-info]')) { ui.info = !ui.info; return render(); }
+  const ok = t.closest('[data-ok]'); if (ok) { markReviewed([ok.dataset.ok]); return render(); }
+  if (t.closest('[data-okall]')) { const d = months[ui.month]; if (d) markReviewed(reviewQueue(derive(d)).map(q => q.id)); return render(); }
+  const cover = t.closest('[data-cover]');
+  if (cover) {
+    const ym = ui.month || thisYM(), d = months[ym]; if (!d) return;
+    const over = d.buckets.find(b => b.name === cover.dataset.over), from = d.buckets.find(b => b.name === cover.dataset.cover);
+    const m = d.month, frac = num(m.bucketBudget) > 0 && num(m.bucketFunded) > 0 ? num(m.bucketFunded) / num(m.bucketBudget) : 1;
+    const take = Math.min(-num(over.left), num(from.left));
+    // Envelopes fill in proportion to what's been deposited, so moving `take` of balance means moving take/frac of monthly amount.
+    const delta = Math.round(100 * take / frac) / 100;
+    const amounts = { [over.name]: Math.round(100 * (num(over.monthly) + delta)) / 100, [from.name]: Math.max(0, Math.round(100 * (num(from.monthly) - delta)) / 100) };
+    over.monthly = amounts[over.name]; over.left = num(over.left) + take; from.monthly = amounts[from.name]; from.left = num(from.left) - take;
+    ui.busy = 'Saving…'; render();
+    try { const r = await call('setBuckets', { month: ym, amounts }); if (ym === thisYM()) months[ym] = r; saveMonths(); refresh(); }
+    catch (err) { $('#synced').textContent = 'Could not move that · try again'; }
+    ui.busy = ''; return render();
+  }
   if (t.closest('[data-fundopen]')) { ui.fundOpen = true; render(); const i = $('.fundAmt'); if (i) i.focus(); return; }
   const fund = t.closest('[data-fund]');
   if (fund) {
@@ -713,21 +778,21 @@ document.addEventListener('click', async e => {
   if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
   const mm = t.closest('[data-movemonth]');
   if (mm) {
-    const id = mm.closest('[data-tx]').dataset.tx;
+    const id = mm.closest('[data-tx]').dataset.tx; markReviewed([id]);
     sorted.add(id); ui.openTx = null; render();
     await act('moveTx', { id, dir: Number(mm.dataset.movemonth) }, 'Could not move that · try again');
     sorted.delete(id); return render();
   }
   const billPick = t.closest('[data-billpick]');
   if (billPick) {
-    const id = billPick.closest('[data-tx]').dataset.tx;
+    const id = billPick.closest('[data-tx]').dataset.tx; markReviewed([id]);
     sorted.add(id); ui.openTx = null; render();
     await act('assignBill', { id, bill: billPick.dataset.billpick }, 'Could not move that · try again');
     sorted.delete(id); return render();
   }
   const pick = t.closest('[data-tx] .move button');
   if (pick) {
-    const tx = pick.closest('[data-tx]'), id = tx.dataset.tx, bucket = pick.dataset.bucket;
+    const tx = pick.closest('[data-tx]'), id = tx.dataset.tx, bucket = pick.dataset.bucket; markReviewed([id]);
     const always = tx.querySelector('.alwaysChk')?.checked && bucket !== 'Not spending' && bucket !== MISC;
     sorted.add(id); ui.openTx = null; render();
     if (always) await call('assignBucket', { id, bucket, text: tx.dataset.desc }).catch(() => {});
