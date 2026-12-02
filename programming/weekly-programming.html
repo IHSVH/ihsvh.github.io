@@ -1364,7 +1364,6 @@ const WEEKS = [
   {
     weekOf: '2026-11-30',
     cycleWeek: 6,
-    partial: 'Mon–Tue (SugarWOD) — Wed–Sat not yet posted; add from board photos',
     days: [
       {
         id: 'monday', name: 'Monday', lift: 'Strict Press',
@@ -1422,6 +1421,121 @@ const WEEKS = [
           { t: 'sub', v: 'A dictates when you rotate · B: when complete, rest, then move to the next group · C: static hold; if anyone needs to rest, everyone stops' },
           { gap: 1 },
           { t: 'strength-h', v: 'Strength: Week 6 Back Squat' },
+          '5 Reps @ 80%',
+          '3 Reps @ 85%',
+          '1 Rep @ 90%',
+          '1 Rep @ 80%',
+          '3 Reps @ 70%',
+          '5 Reps @ 60%',
+          { gap: 1 },
+          'Or 4 × 1 @ 95%'
+        ],
+      },
+      {
+        id: 'wednesday', name: 'Wednesday', lift: 'Snatch',
+        cap: '30:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 8:00) Snatch Barbell Complex' },
+          { t: 'sub', v: 'Build to a Heavy Load' },
+          '1 Snatch Grip Deadlift',
+          '1 Snatch Grip High Pull and Shrug',
+          '1 Hang Power or Squat Snatch',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 2:00' },
+          { gap: 1 },
+          { t: 'section', v: '(10:00 – 30:00) 20:00 Cap' },
+          { t: 'rounds', v: '5-4-3-2-1' },
+          'Snatch – Power Squat (95, 115, 135)',
+          "30' Handstand Walk",
+          '500-400-300-200-100m Bike',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 6 Snatch' },
+          '5 Reps @ 80%',
+          '3 Reps @ 85%',
+          '1 Rep @ 90%',
+          '1 Rep @ 80%',
+          '3 Reps @ 70%',
+          '5 Reps @ 60%',
+          { gap: 1 },
+          'Or 4 × 1 @ 95%'
+        ],
+      },
+      {
+        id: 'thursday', name: 'Thursday', lift: 'Bench Press',
+        cap: '30:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 8:00) Bench Press Strength' },
+          { t: 'sub', v: '5 × 3' },
+          '3 Sec Pause on Chest Bench Press (60-70%)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 2:00' },
+          { gap: 1 },
+          { t: 'section', v: '(10:00 – 30:00) 20:00 Clock' },
+          { t: 'rounds', v: '-6:00 AMRAP-' },
+          '8 Bench Press (45%)',
+          '12 Push Ups',
+          "6 60' Shuttles",
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          { t: 'rounds', v: '-6:00 AMRAP-' },
+          '6 Bench Press (55%)',
+          '10 Toes to Bar',
+          "6 60' Shuttles",
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          { t: 'rounds', v: '-6:00 AMRAP-' },
+          '4 Bench Press (65%)',
+          '8 Russian KB Swings',
+          "6 60' Shuttles",
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 6 Bench Press' },
+          '5 Reps @ 80%',
+          '3 Reps @ 85%',
+          '1 Rep @ 90%',
+          '1 Rep @ 80%',
+          '3 Reps @ 70%',
+          '5 Reps @ 60%',
+          { gap: 1 },
+          'Or 4 × 1 @ 95%'
+        ],
+      },
+      {
+        id: 'friday', name: 'Friday', lift: 'Front Squat',
+        cap: '20:00', capLabel: 'AMRAP',
+        workout: [
+          { t: 'section', v: '(0:00 – 20:00) 20:00 AMRAP' },
+          '6 Front Squats (55-60%)',
+          '300m Row',
+          "12 Wall Balls (20/14) (10', 9')",
+          '200m Ski',
+          '12 DB Suitcase Walking Lunges (R/L = 2) (45)',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 6 Front Squat' },
+          '5 Reps @ 80%',
+          '3 Reps @ 85%',
+          '1 Rep @ 90%',
+          '1 Rep @ 80%',
+          '3 Reps @ 70%',
+          '5 Reps @ 60%',
+          { gap: 1 },
+          'Or 4 × 1 @ 95%'
+        ],
+      },
+      {
+        id: 'saturday', name: 'Saturday', lift: 'Deadlift',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'sub', v: 'Partners' },
+          { gap: 1 },
+          { t: 'rounds', v: '10-9-8-7-6-5-4-3-2-1' },
+          'Partner A: Deadlifts (50%)',
+          'Partner B: Farmers Carry Hold, then switch (55)',
+          { gap: 1 },
+          '5 Synchro Burpees After Each Round',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 6 Deadlift' },
           '5 Reps @ 80%',
           '3 Reps @ 85%',
           '1 Rep @ 90%',
@@ -11278,6 +11392,10 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
     flags.judgment = true;
     return 'Barbell Complex: (' + lo + '-' + hi + ') \u2020 (set by the weakest lift, Strict Press)';
   }
+  if (/Shuttles?\b|\bRuns?\b|Running|Sprints?/i.test(s)) {   // running = repeated impact: bike, ski or row
+    flags.judgment = true;
+    return 'Bike, Ski or Row (replaces running; match the working time, about 7/10) \u2020';
+  }
   if (/Burpee/i.test(s)) {   // dynamic cardio: replaced by bike, ski or row at matched working time
     flags.judgment = true;
     return 'Bike, Ski or Row (replaces burpees; match the working time, about 7/10) \u2020';
@@ -11316,11 +11434,14 @@ function modWod(day, week, loads, flags) {
       continue;
     }
     if (l.gap) { out.push(l); continue; }
-    if (l.t === 'section') { slot = /strength/i.test(l.v) && !/&\s*Form/i.test(l.v); slotNote = false; out.push(l); continue; }
+    if (l.t === 'section') { slot = /strength|barbell complex/i.test(l.v) && !/&\s*Form/i.test(l.v); slotNote = false;
+      if (/\bRuns?\b/i.test(l.v)) { flags.judgment = true; out.push({ t: 'section', v: l.v.replace(/\bRuns?\b/i, 'Bike, Ski or Row') + ' \u2020' }); } else out.push(l);
+      continue; }
     if (l.t === 'rest') { slot = false; out.push(l); continue; }
     if (l.t === 'sub' && slot) {
       if (technique) { if (!slotNote) { out.push('Technique only or rest.'); slotNote = true; } continue; }
       const capPct = MOD_CAP_PCT[lift];
+      if (/Build to/i.test(l.v)) { out.push({ t: 'sub', v: 'Build to a load capped at ' + MOD_CAP[lift] + ' lb' }); if (!slotNote && MOD_OLY.indexOf(lift) < 0) { out.push({ t: 'sub', v: 'Tempo: 3 s down \u00b7 pause \u00b7 3 s up' }); slotNote = true; } continue; }
       out.push({ t: 'sub', v: l.v.replace(/@\s*(\d+)%/g, (m, p) => (+p > capPct ? '@ ' + capPct + '%' : m)) });
       if (!slotNote && MOD_OLY.indexOf(lift) < 0) { out.push({ t: 'sub', v: 'Tempo: 3 s down · pause · 3 s up' }); slotNote = true; }
       continue;
