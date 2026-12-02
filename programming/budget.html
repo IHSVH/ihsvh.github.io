@@ -116,6 +116,9 @@
   .tx.open .move { display: flex; }
   .move button { font-size: 13px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--rule); background: var(--bg); }
   .move .hint { width: 100%; font-size: 12px; color: var(--muted); }
+  .tx.billtx > .row { opacity: .55; }
+  .tx.billtx.open > .row { opacity: 1; }
+  .row .tag.billtag { border: 1px solid var(--rule); border-radius: 10px; padding: 1px 7px; }
   .move .always { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
   .addenv { gap: 8px; }
   #newEnvName { flex: 1; min-width: 0; text-align: left; }
@@ -405,35 +408,39 @@ const views = {
   },
 
   spending(d, x) {
-    const names = ['All'].concat(x.envs.map(b => b.name));
+    const names = ['All'].concat(x.envs.map(b => b.name), 'Bills');
     if (!names.includes(ui.filter)) ui.filter = 'All';
-    const list = x.spending.filter(t => ui.filter === 'All' || t.bucket === ui.filter);
+    const billTx = x.tx.filter(t => t.container === 'Bill' && num(t.amount) < 0 && !sorted.has(String(t.id)));
+    const envList = x.spending.filter(t => ui.filter === 'All' || t.bucket === ui.filter);
+    const list = ui.filter === 'Bills' ? billTx : ui.filter === 'All' ? envList.concat(billTx).sort((a, b) => new Date(b.date) - new Date(a.date)) : envList;
+    const counted = ui.filter === 'Bills' ? billTx : envList;
     const env = d.buckets.find(b => b.name === ui.filter);
     const choices = d.buckets.map(b => b.name).concat('Not spending');
     const billChoices = d.bills.filter(b => !(num(b.yearly) > 0)).map(b => b.name);
     const byDay = {};
     list.forEach(t => { const k = new Date(t.date).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
     const rows = Object.keys(byDay).map(k => `<div class="day">${dayLabel(byDay[k][0].date)}</div>` + byDay[k].map(t => {
-      const canMove = t.bucket === MISC && num(t.amount) < 0;
+      const isBill = t.container === 'Bill';
+      const canMove = !isBill && t.bucket === MISC && num(t.amount) < 0;
       const tappable = num(t.amount) < 0;
       const ms = new Date(x.monthStart), prevM = new Date(ms.getFullYear(), ms.getMonth() - 1, 1), nextM = new Date(ms.getFullYear(), ms.getMonth() + 1, 1);
       const mName = dt => dt.toLocaleDateString('en-US', { month: 'short' });
       const monthBtns = `<span class="hint" style="width:100%;margin-top:4px">Count it in another month:</span><button data-movemonth="-1">${mName(prevM)}</button><button data-movemonth="1">${mName(nextM)}</button>`;
-      return `<div class="tx ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
-        <div class="row"><span class="nm">${esc(t.desc)}${ui.filter === 'All' ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
+      return `<div class="tx ${isBill ? 'billtx' : ''} ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
+        <div class="row"><span class="nm">${esc(t.desc)}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : ui.filter === 'All' ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
           <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}</span></div>
-        ${tappable ? `<div class="move"><span class="hint" style="width:100%">Move to envelope:</span>${choices.filter(c => c !== t.bucket).map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
+        ${tappable ? `<div class="move">${isBill ? `<span class="hint" style="width:100%">Counted toward ${esc(t.category || 'a bill')}.</span>${t.manual ? `<button data-unassign="${esc(t.id)}">Undo</button>` : ''}` : ''}<span class="hint" style="width:100%">Move to envelope:</span>${choices.filter(c => c !== t.bucket).map(c => `<button data-bucket="${esc(c)}">${esc(c)}</button>`).join('')}
           <label class="hint always"><input type="checkbox" class="alwaysChk"> Also future “${esc(String(t.desc).toLowerCase())}”</label>
           <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill:</span>
-          ${billChoices.map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}</div>` : ''}
+          ${billChoices.filter(n => n !== t.category).map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}</div>` : ''}
       </div>`;
     }).join('')).join('');
     return `
       ${picker()}
       <div class="head">
-        <div class="label">${esc(x.m.label)} · ${ui.filter === 'All' ? 'spent from envelopes' : esc(ui.filter)}</div>
-        <div class="big">${usd(-sum(list, t => t.amount))}</div>
-        <div class="meta">${env ? `<b>${usd(env.left)}</b> left of ${usd(env.funded)} funded · ${usd(env.monthly)}/mo` : `${list.length} purchases`}</div>
+        <div class="label">${esc(x.m.label)} · ${ui.filter === 'All' ? 'spent from envelopes' : ui.filter === 'Bills' ? 'charges counted toward bills' : esc(ui.filter)}</div>
+        <div class="big">${usd(-sum(counted, t => t.amount))}</div>
+        <div class="meta">${env ? `<b>${usd(env.left)}</b> left of ${usd(env.funded)} funded · ${usd(env.monthly)}/mo` : ui.filter === 'All' && billTx.length ? `${envList.length} purchases · plus ${billTx.length} bill charges (${usd(-sum(billTx, t => t.amount))}), shown in gray` : `${counted.length} ${ui.filter === 'Bills' ? 'charges' : 'purchases'}`}</div>
       </div>
       <div class="filters">${names.map(n => `<button class="chip ${n === ui.filter ? 'on' : ''}" data-filter="${esc(n)}">${esc(n)}</button>`).join('')}</div>
       <div class="card">${rows || '<div class="row"><span class="muted">Nothing yet this month</span></div>'}</div>`;
