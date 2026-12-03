@@ -706,21 +706,6 @@ async function openMonth(ym) {
     loadingMonth.delete(ym); if (ui.month === ym) render();
   }
 }
-// Swipe left or right on the page to step through months (not on the month strip or filter chips).
-(() => {
-  let sx = null, sy = 0;
-  document.addEventListener('touchstart', e => {
-    sx = e.target.closest('.months, .filters, input, nav') ? null : e.touches[0].clientX; sy = e.touches[0].clientY;
-  }, { passive: true });
-  document.addEventListener('touchend', e => {
-    if (sx === null) return;
-    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    const list = [...document.querySelectorAll('[data-month]')].map(b => b.dataset.month);
-    const i = list.indexOf(ui.month || thisYM()), j = i + (dx < 0 ? 1 : -1);
-    if (i > -1 && list[j]) openMonth(list[j]);
-  }, { passive: true });
-})();
 
 document.addEventListener('change', e => {
   const roll = e.target.closest('[data-roll]');
