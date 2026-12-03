@@ -119,6 +119,8 @@
   .tx.billtx > .row { opacity: .55; }
   .duecard { background: var(--warm); }
   .amt .link { font-family: inherit; font-weight: 600; margin-left: 8px; }
+  .yfund { margin-left: 8px; font-family: system-ui, -apple-system, sans-serif; font-size: 12.5px; padding: 4px 9px; border-radius: 12px; background: var(--ink); color: #fff; }
+  .yfund.on { background: var(--goodbg); color: var(--good); }
   .pill.ghost { background: var(--card); color: var(--ink); }
   .move .morebtn { background: none; border-color: transparent; color: var(--muted); }
   .move .removebtn { width: 100%; margin-top: 10px; background: var(--badbg); border-color: var(--badbg); color: var(--bad); }
@@ -135,7 +137,10 @@
   .move .always { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
   .addenv { gap: 8px; }
   #newEnvName { flex: 1; min-width: 0; text-align: left; }
-  .sortme { font-size: 12px; color: var(--warn); margin-left: 6px; }
+  .sortme { font-size: 11.5px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 9px; padding: 2px 8px; margin-left: 8px; }
+  .tx.unsorted { background: var(--warm); margin: 0 -12px; padding: 0 12px; border-radius: 12px; box-shadow: inset 3px 0 0 var(--accent); }
+  .inlineAmt { width: 80px; text-align: right; font: inherit; border: 0; border-bottom: 1px dashed var(--muted); background: none; padding: 0 0 1px; }
+  .inlineAmt:focus { outline: none; border-bottom: 1.5px solid var(--ink); }
   [data-tx], [data-bill], [data-plan], [data-envedit], [data-aside] { cursor: pointer; }
   .card > .tx:first-child .row, h2 + .tx .row { border-top: 0; }
 
@@ -288,14 +293,13 @@ function stateOf(b) {
 }
 function envEditCard(d, x) {
   const m = x.m;
-  return `<div class="card envedit"><h2><span>Envelopes · ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</span><button class="link" data-envcancel>Cancel</button></h2>
+  return `<div class="card envedit"><h2><span>Envelopes · ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</span><span></span></h2>
         ${d.buckets.map(b => { const avg = (d.envAvg || {})[b.name];
           return `<div class="row"><span class="nm">${esc(b.name)}${avg != null ? `<button class="chipavg" data-avg="${avg}">avg ${usd(avg)}</button>` : ''}</span>
             <span class="amt"><span class="cur">$</span><input class="envIn" data-name="${esc(b.name)}" type="number" inputmode="decimal" value="${num(b.monthly)}"></span></div>`; }).join('')}
         <div class="row total"><span class="nm" id="envLeftLbl">${x.unassigned >= 0 ? 'Left to assign' : 'Over by'}</span><span class="amt" id="envLeft" data-room="${num(m.bucketBudget)}">${usd(Math.abs(x.unassigned))}</span></div>
         <div class="row addenv"><input id="newEnvName" class="envIn" data-skip type="text" placeholder="New envelope" autocomplete="off"><span class="amt"><span class="cur">$</span><input id="newEnvAmt" class="envIn" data-skip type="number" inputmode="decimal" placeholder="0"></span><button class="link" data-envadd>Add</button></div>
-        <button class="save" data-envsaveall>Save ${esc(x.monthStart.toLocaleDateString('en-US', { month: 'long' }))}</button>
-        <div class="hint" style="margin-top:8px">Months ahead fill with your 3-month average unless you set them.</div>
+        <button class="save" data-envcancel>Done</button>
       </div>`;
 }
 function envRow(b, x) {
@@ -320,10 +324,9 @@ function envRow(b, x) {
     <div class="sub">${pace}${usd(spent)} spent of ${usd(monthly)}${sort}</div></button>
     ${cover}
     ${open ? `<div class="envdetail">
-      ${r('Monthly amount', usd(monthly, true))}${r('Deposited so far', usd(funded, true))}${Math.abs(carry) >= 0.5 ? r('Carried from ' + prevName, usd(carry, true)) : ''}${r('Spent', usd(spent, true))}${r('Left now', usd(left, true))}${add >= 1 ? r(DAYS[PAYDAY] + "'s paycheck adds", '+' + usd(add, true)) : ''}
+      ${r('Monthly amount', `<span class="cur">$</span><input class="inlineAmt" data-envamt="${esc(b.name)}" type="number" inputmode="decimal" value="${monthly}" aria-label="Monthly amount">`)}${r('Deposited so far', usd(funded, true))}${Math.abs(carry) >= 0.5 ? r('Carried from ' + prevName, usd(carry, true)) : ''}${r('Spent', usd(spent, true))}${r('Left now', usd(left, true))}${add >= 1 ? r(DAYS[PAYDAY] + "'s paycheck adds", '+' + usd(add, true)) : ''}
       ${recent.length ? `<div class="day">Recent</div>${recent.map(t => r(`${dayLabel(t.date)} · ${esc(nameOf(t))}`, usd(-t.amount, true))).join('')}` : ''}
       <button class="link" data-envall="${esc(b.name)}">All purchases →</button>
-      <div class="add"><input class="envAmtOne" type="number" inputmode="decimal" value="${monthly}" aria-label="Monthly amount"><button data-envone="${esc(b.name)}">Set ${mName}</button></div>
       <div class="add"><input class="fundAmt" type="number" inputmode="decimal" placeholder="Add money to ${mName}"><button data-fund>Add</button></div>
       ${b.name !== MISC ? `<label class="roll"><input type="checkbox" data-roll="${esc(b.name)}" ${b.roll ? 'checked' : ''}> Carry leftover into next month</label>` : ''}
     </div>` : ''}</div>`;
@@ -404,6 +407,16 @@ function nameOf(t) {
   return hit ? hit[1] : cleanName(t.desc);
 }
 
+// Yearly bill: next renewal, and whether its price has been moved to savings since the last one.
+function yearInfo(b) {
+  const today = new Date(); let next = b.renews ? new Date(b.renews) : null;
+  if (!next || isNaN(next)) return { next: Infinity, when: 'yearly', funded: !!b.marked };
+  while (next < today) next.setFullYear(next.getFullYear() + 1);
+  const last = new Date(next); last.setFullYear(last.getFullYear() - 1);
+  const lastYm = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`;
+  return { next, when: next.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), funded: !!b.markedMonth && b.markedMonth > lastYm };
+}
+
 // One charge, tappable to move it (envelope, bill, or month).
 function txRow(t, d, x, o) {
   const choices = d.buckets.map(b => b.name).concat('Not spending');
@@ -428,8 +441,8 @@ function txRow(t, d, x, o) {
         <div class="add" style="width:100%;padding:2px 0 0"><input class="nameIn" value="${esc(nameOf(t))}" aria-label="Name"><button data-rename>Rename</button></div>
         <button class="removebtn" data-remove="${esc(t.id)}">Remove (mistake or refund)</button>` : ''}
     </div>`;
-  return `<div class="tx ${isBill ? 'billtx' : ''} ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
-    <div class="row"><span class="nm">${esc(nameOf(t))}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : o.tag ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove ? '<span class="sortme">Sort</span>' : ''}</span>
+  return `<div class="tx ${isBill ? 'billtx' : ''} ${canMove ? 'unsorted' : ''} ${ui.openTx === String(t.id) ? 'open' : ''}" ${tappable ? `data-tx="${esc(t.id)}" data-desc="${esc(t.desc)}"` : ''}>
+    <div class="row"><span class="nm">${esc(nameOf(t))}${isBill ? `<span class="tag billtag">${esc(t.category || 'Bill')}</span>` : o.tag ? `<span class="tag">${esc(t.bucket)}</span>` : ''}${canMove && !o.review ? '<span class="sortme">Sort</span>' : ''}</span>
       <span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}${o.review ? `<button class="okbtn" data-ok="${esc(t.id)}" aria-label="Looks right">✓</button>` : ''}</span></div>
     ${panel}
   </div>`;
@@ -534,15 +547,8 @@ const views = {
     const names = Object.keys(groups).sort((a, b) => ((order.indexOf(a) + 99) % 99) - ((order.indexOf(b) + 99) % 99));
     const renew = v => { const t = new Date(v); return /\d{4}-\d\d/.test(String(v)) && !isNaN(t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : String(v || ''); };
     const row = b => {
-      if (num(b.yearly) > 0) {
-        // Set aside 1/12 each month; the renewal charge is paid from what's saved.
-        let next = b.renews ? new Date(b.renews) : null; const today = new Date();
-        if (next && !isNaN(next)) while (next < today) next.setFullYear(next.getFullYear() + 1);
-        const monthsLeft = next && !isNaN(next) ? (next.getFullYear() - today.getFullYear()) * 12 + next.getMonth() - today.getMonth() : null;
-        const saved = monthsLeft == null ? null : Math.min(num(b.yearly), num(b.yearly) * (12 - monthsLeft) / 12);
-        const renewed = x.tx.some(t => t.container === 'Bill' && t.category === b.name);
-        return `<div class="tx paid">${r(`${esc(b.name)}<span class="tag ${renewed ? 'good' : ''}">${renewed ? '✓ Renewed · ' : ''}${saved != null ? `${usd(saved)} saved · renews ${next.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'yearly'}</span>`, `${usd(b.yearly, true)}/yr`)}</div>`;
-      }
+      if (num(b.yearly) > 0) { const y = yearInfo(b);
+        return `<div class="tx paid">${r(`${esc(b.name)}<span class="tag ${y.funded ? 'good' : ''}">${y.funded ? '✓ Funded · ' : ''}renews ${y.when}</span>`, `${usd(b.yearly, true)}/yr`)}</div>`; }
       const tag = b.status === 'Paid' ? `<span class="tag pill good">✓ Paid${b.marked ? ' (marked)' : ''}</span>`
         : `<span class="tag pill ${x.mode === 'now' ? dueCls(b) : 'due'}">${num(b.due) ? 'Due ' + ord(b.due) : esc(b.status)}</span>`;
       const canMark = b.status !== 'Paid' || b.marked;
@@ -582,6 +588,11 @@ const views = {
         return due.length ? `<div class="card duecard"><h2><span>Still due · ${due.length}</span><span>${usd(sum(due, b => b.amount), true)}</span></h2>
           ${due.map(row).join('')}</div>` : `<div class="card"><div class="row"><span class="nm">All bills paid this month</span></div></div>`; })()}
       ${bnplCard(d)}
+      ${(() => { const ys = d.bills.filter(b => num(b.yearly) > 0).map(b => Object.assign({ b }, yearInfo(b))).sort((p, q) => p.next - q.next);
+        if (!ys.length || x.mode !== 'now') return '';
+        return `<div class="card"><h2><span>Yearly · in savings</span><span>${ys.filter(y => y.funded).length} of ${ys.length} funded</span></h2>
+          ${ys.map(y => `<div class="row"><span class="nm">${esc(y.b.name)}<span class="tag">${y.when}</span></span>
+            <span class="amt">${usd(y.b.yearly, true)} <button class="yfund ${y.funded ? 'on' : ''}" data-yfund="${esc(y.b.name)}" data-on="${y.funded ? 0 : 1}">${y.funded ? '✓ Funded' : 'Mark funded'}</button></span></div>`).join('')}</div>`; })()}
       <button class="pill ghost" data-allbills style="margin:4px 0 12px">${ui.allBills ? 'Hide all bills' : 'All bills'}</button>
       ${ui.allBills ? names.map(g => `<div class="card">${groupHead(g)}${groups[g].map(row).join('')}</div>`).join('')
         + (x.subs.length ? `<div class="card"><h2><span>Subscriptions · ${x.subs.length}</span><span>${usd(sum(x.subs, b => b.amount), true)}/mo</span></h2>${x.subs.map(row).join('')}</div>` : '') : ''}`;
@@ -715,7 +726,19 @@ async function openMonth(ym) {
   }
 }
 
+// Save one envelope amount when you leave the field (or press return).
+async function saveEnvAmount(name, amount) {
+  const ym = ui.month || thisYM(), d = months[ym];
+  if (d) d.buckets.forEach(b => { if (b.name === name) b.monthly = amount; });
+  envTotal();
+  try { const r = await call('setBuckets', { month: ym, amounts: { [name]: amount } }); keepMonth(thisYM(), r); saveMonths(); refresh(); }
+  catch (err) { $('#synced').textContent = 'Could not save that · try again'; }
+  if (!ui.editEnv && document.activeElement?.tagName !== 'INPUT') render();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.inlineAmt, .envIn:not([data-skip])')) e.target.blur(); });
 document.addEventListener('change', e => {
+  const amt = e.target.closest('.inlineAmt') || e.target.closest('.envIn:not([data-skip])');
+  if (amt) { saveEnvAmount(amt.dataset.envamt || amt.dataset.name, Math.max(0, Number(amt.value) || 0)); return; }
   const roll = e.target.closest('[data-roll]');
   if (roll) act('setRollover', { name: roll.dataset.roll, on: roll.checked }, 'Could not save that · try again');
 });
@@ -810,6 +833,8 @@ document.addEventListener('click', async e => {
   }
   const envEdit = t.closest('[data-envedit]');
   if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
+  const yf = t.closest('[data-yfund]');
+  if (yf) return act('fundYearly', { name: yf.dataset.yfund, on: yf.dataset.on === '1' }, 'Could not update that · try again');
   if (t.closest('[data-allbills]')) { ui.allBills = !ui.allBills; return render(); }
   const moreBtn = t.closest('[data-more]');
   if (moreBtn) { ui.moreTx = ui.moreTx === moreBtn.dataset.more ? null : moreBtn.dataset.more; return render(); }
