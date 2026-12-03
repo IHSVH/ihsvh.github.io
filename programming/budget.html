@@ -118,6 +118,8 @@
   .move .hint { width: 100%; font-size: 12px; color: var(--muted); }
   .tx.billtx > .row { opacity: .55; }
   .duecard { background: var(--warm); }
+  .amt .link { font-family: inherit; font-weight: 600; margin-left: 8px; }
+  .move .removebtn { width: 100%; margin-top: 10px; background: var(--badbg); border-color: var(--badbg); color: var(--bad); }
   .review h2 b { color: var(--ink); font-weight: 600; }
   .okbtn { margin-left: 10px; width: 28px; height: 28px; border-radius: 14px; background: var(--soft); font-size: 13px; color: var(--ink2); }
   .tx .move .cover { border-color: var(--warnbg); background: var(--warnbg); color: var(--warn); }
@@ -418,7 +420,8 @@ function txRow(t, d, x, o) {
           <span class="hint" style="width:100%;margin-top:4px">Or count it toward a bill:</span>
           ${billChoices.filter(n => n !== t.category).map(n => `<button data-billpick="${esc(n)}">${esc(n)}</button>`).join('')}${monthBtns}
           <span class="hint" style="width:100%;margin-top:6px">Bank shows “${esc(t.desc)}”${t.pending ? ' · pending' : ''}</span>
-          <div class="add" style="width:100%;padding:2px 0 0"><input class="nameIn" value="${esc(nameOf(t))}" aria-label="Name"><button data-rename>Rename</button></div></div>` : ''}
+          <div class="add" style="width:100%;padding:2px 0 0"><input class="nameIn" value="${esc(nameOf(t))}" aria-label="Name"><button data-rename>Rename</button></div>
+          <button class="removebtn" data-remove="${esc(t.id)}">Remove · mistaken or refunded</button></div>` : ''}
       </div>`;
 }
 
@@ -487,10 +490,17 @@ const views = {
   },
 
   spending(d, x) {
-    const names = ['All'].concat(x.envs.map(b => b.name), 'Bills');
+    const removed = x.tx.filter(t => t.container === 'Ignore' && (t.category === 'Removed' || t.category === 'Refund'));
+    const names = ['All'].concat(x.envs.map(b => b.name), 'Bills', removed.length ? ['Removed'] : []);
     if (!names.includes(ui.filter)) ui.filter = 'All';
     const billTx = x.tx.filter(t => t.container === 'Bill' && num(t.amount) < 0 && !sorted.has(String(t.id)));
     const envList = x.spending.filter(t => ui.filter === 'All' || t.bucket === ui.filter);
+    if (ui.filter === 'Removed') {
+      return `${picker()}<div class="head"><div class="label">${esc(x.m.label)} · removed from the budget</div><div class="big">${usd(-sum(removed.filter(t => t.category === 'Removed'), t => t.amount))}</div>
+        <div class="meta">A refund of a removed charge is left out too, so the two cancel.</div></div>
+        <div class="filters">${names.map(n => `<button class="chip ${n === ui.filter ? 'on' : ''}" data-filter="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+        <div class="card">${removed.map(t => `<div class="row"><span class="nm">${dayLabel(t.date)} · ${esc(nameOf(t))}${t.category === 'Refund' ? '<span class="tag good">refund</span>' : ''}</span><span class="amt">${num(t.amount) > 0 ? '+' : ''}${usd(-t.amount, true)}${t.category === 'Removed' ? ` <button class="link" data-restore="${esc(t.id)}">Restore</button>` : ''}</span></div>`).join('')}</div>`;
+    }
     const list = ui.filter === 'Bills' ? billTx : ui.filter === 'All' ? envList.concat(billTx).sort((a, b) => new Date(b.date) - new Date(a.date)) : envList;
     const counted = ui.filter === 'Bills' ? billTx : envList;
     const env = d.buckets.find(b => b.name === ui.filter);
@@ -804,6 +814,13 @@ document.addEventListener('click', async e => {
   }
   const envEdit = t.closest('[data-envedit]');
   if (envEdit) { const id = 'env:' + envEdit.dataset.envedit; ui.openTx = ui.openTx === id ? null : id; return render(); }
+  const rm = t.closest('[data-remove]') || t.closest('[data-restore]');
+  if (rm) {
+    const id = rm.dataset.remove || rm.dataset.restore, restore = !!rm.dataset.restore;
+    markReviewed([id]); if (!restore) sorted.add(id); ui.openTx = null; render();
+    await act('removeTx', { id, restore }, 'Could not update that · try again');
+    sorted.delete(id); return render();
+  }
   const ren = t.closest('[data-rename]');
   if (ren) {
     const tx = ren.closest('[data-tx]'), text = tx.dataset.desc.toLowerCase(), name = tx.querySelector('.nameIn').value.trim();
