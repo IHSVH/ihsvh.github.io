@@ -236,6 +236,7 @@ const sum = (arr, f) => arr.reduce((t, x) => t + num(f(x)), 0);
 let key = store.get('budget.key');
 let months = {};
 try { months = JSON.parse(store.get('budget.months')) || {}; } catch (e) {}
+Object.keys(months).forEach(k => { const m = months[k]; if (!m || !m.month || String(m.month.start).slice(0, 7) !== k) delete months[k]; });
 const ui = { tab: store.get('budget.tab') || 'home', filter: 'All', openTx: null, busy: '', info: false, month: '' };
 ui.month = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
 const sorted = new Set(); // moved this session; hidden until the next update
@@ -670,7 +671,7 @@ function refresh(sync) {
       // Skip if a background month load had the sheet pointed elsewhere.
       if (String(cur.month && cur.month.start).slice(0, 7) === thisYM()) { months[thisYM()] = cur; saveMonths(); render(); }
       ptr(''); btn.textContent = 'Refresh';
-      call('summaryAll').then(r => { months = Object.assign(months, r.months); saveMonths(); render(); }).catch(() => {});
+      call('summaryAll').then(r => { Object.keys(r.months || {}).forEach(k => keepMonth(k, r.months[k])); saveMonths(); render(); }).catch(() => {});
     } catch (err) {
       if (err.message === 'Wrong passphrase') return lock('Wrong passphrase.');
       $('#synced').textContent = 'Offline · showing last update';
@@ -679,9 +680,11 @@ function refresh(sync) {
   return pending;
 }
 // Changes return this month at once; the other months follow in the background.
+// Only store a month's data under its own month (guards against a mixed-up server read).
+function keepMonth(ym, r) { if (r && r.month && String(r.month.start).slice(0, 7) === ym) months[ym] = r; }
 async function act(action, extra, failMsg) {
   try {
-    months[thisYM()] = await call(action, extra); saveMonths(); render();
+    keepMonth(thisYM(), await call(action, extra)); saveMonths(); render();
     await refresh();
   } catch (err) { $('#synced').textContent = failMsg; render(); }
 }
@@ -698,7 +701,7 @@ async function openMonth(ym) {
   ui.month = ym; ui.filter = 'All'; ui.openTx = null; ui.editEnv = false; render();
   if (!months[ym] && !loadingMonth.has(ym)) {
     loadingMonth.add(ym);
-    try { months[ym] = await call('summaryFor', { month: ym }); saveMonths(); }
+    try { keepMonth(ym, await call('summaryFor', { month: ym })); saveMonths(); }
     catch (err) { $('#synced').textContent = 'Could not load that month · try again'; }
     loadingMonth.delete(ym); if (ui.month === ym) render();
   }
@@ -745,7 +748,7 @@ document.addEventListener('click', async e => {
     const amounts = { [over.name]: Math.round(100 * (num(over.monthly) + delta)) / 100, [from.name]: Math.max(0, Math.round(100 * (num(from.monthly) - delta)) / 100) };
     over.monthly = amounts[over.name]; over.left = num(over.left) + take; from.monthly = amounts[from.name]; from.left = num(from.left) - take;
     ui.busy = 'Saving…'; render();
-    try { const r = await call('setBuckets', { month: ym, amounts }); if (ym === thisYM()) months[ym] = r; saveMonths(); refresh(); }
+    try { const r = await call('setBuckets', { month: ym, amounts }); keepMonth(thisYM(), r); saveMonths(); refresh(); }
     catch (err) { $('#synced').textContent = 'Could not move that · try again'; }
     ui.busy = ''; return render();
   }
@@ -762,7 +765,7 @@ document.addEventListener('click', async e => {
     const ym = ui.month || thisYM(), amount = Math.max(0, Number(one.parentElement.querySelector('.envAmtOne').value) || 0), name = one.dataset.envone;
     const d = months[ym]; if (d) d.buckets.forEach(b => { if (b.name === name) b.monthly = amount; });
     render();
-    try { const r = await call('setBuckets', { month: ym, amounts: { [name]: amount } }); if (ym === thisYM()) months[ym] = r; saveMonths(); refresh(); }
+    try { const r = await call('setBuckets', { month: ym, amounts: { [name]: amount } }); keepMonth(thisYM(), r); saveMonths(); refresh(); }
     catch (err) { $('#synced').textContent = 'Could not save that · try again'; }
     return render();
   }
@@ -782,7 +785,7 @@ document.addEventListener('click', async e => {
     // Show the new amounts at once; the sheet catches up in the background.
     if (d) d.buckets.forEach(b => { if (b.name in amounts) b.monthly = amounts[b.name]; });
     ui.editEnv = false; render();
-    try { const r = await call('setBuckets', { month: ym, amounts }); if (ym === thisYM()) months[ym] = r; saveMonths(); refresh(); }
+    try { const r = await call('setBuckets', { month: ym, amounts }); keepMonth(thisYM(), r); saveMonths(); refresh(); }
     catch (err) { $('#synced').textContent = 'Could not save envelopes · try again'; }
     return render();
   }
@@ -882,7 +885,7 @@ $('#unlock').onclick = async () => {
   $('#lockMsg').textContent = 'Opening…';
   try {
     const r = await call('summaryAll');
-    months = Object.assign(months, r.months); saveMonths(); store.set('budget.key', key);
+    Object.keys(r.months || {}).forEach(k => keepMonth(k, r.months[k])); saveMonths(); store.set('budget.key', key);
     $('#lockMsg').textContent = '';
     $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden'); render();
   } catch (err) { $('#lockMsg').textContent = err.message === 'Wrong passphrase' ? 'Wrong passphrase.' : 'Could not connect.'; }
