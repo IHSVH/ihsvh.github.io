@@ -1,0 +1,4 @@
+data/*.js
+!data/toc.js
+audio/*.mp3
+.DS_Store

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Editorial notes — The Dialogues</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dialogues">
+<meta name="theme-color" content="#B4A67F">
+<script>(function(){try{var t=localStorage.getItem("dlg-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=Cormorant+Infant:ital,wght@0,300;0,400;0,500;1,400&family=Assistant:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="notes">
+<div class="bar"><a class="barBtn" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><span class="barTop" style="text-align:center">Editorial notes</span><span></span></div>
+<div class="wrap"><div class="body"></div></div>
+<script src="crypt.js"></script>
+<script>getKey().then(async k => { document.querySelector(".body").innerHTML = await decryptText(k, "notes.bin"); });</script>
+</body>
+</html>

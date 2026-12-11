@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Dialogues of Joshua and Deutera</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dialogues">
+<meta name="theme-color" content="#B4A67F">
+<script>(function(){try{var t=localStorage.getItem("dlg-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=Cormorant+Infant:ital,wght@0,400;0,500;1,400&family=Assistant:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="reader">
+<div id="tocOverlay"><div id="tocSheet">
+  <div class="sheetHeader"><span>Contents</span><button id="closeToc" aria-label="Close">&times;</button></div>
+  <ul id="tocList"></ul>
+</div></div>
+
+<div class="bar">
+  <a class="barBtn" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <button class="barCenter" id="barCenter" type="button" aria-label="Contents"><span class="barTop" id="barTop"></span><span class="barSub" id="barSub"></span></button>
+  <button id="tocBtn" class="barBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <div id="progressStrip"><div id="progressFill"></div></div>
+</div>
+<div class="wrap">
+  <header>
+    <div class="book" id="hBook"></div>
+    <div class="num" id="hNum"></div>
+    <h1 id="hTitle"></h1>
+    <div class="source" id="hSource"></div>
+    <svg class="orn" viewBox="0 0 120 12" fill="none" stroke-width="1"><path d="M4 6h44M72 6h44"/><path d="M60 1.5l4.5 4.5L60 10.5 55.5 6z"/></svg>
+  </header>
+  <main id="text"></main>
+  <a class="next" id="next" href="index.html"></a>
+</div>
+
+<button id="resumeBtn" type="button">
+  <svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v2.06A7.002 7.002 0 0118.94 11H21a1 1 0 010 2h-2.06A7.002 7.002 0 0113 18.94V21a1 1 0 01-2 0v-2.06A7.002 7.002 0 015.06 13H3a1 1 0 010-2h2.06A7.002 7.002 0 0111 5.06V3a1 1 0 011-1zm0 5a5 5 0 100 10 5 5 0 000-10zm0 3a2 2 0 110 4 2 2 0 010-4z"/></svg>
+  <span>Return to reading</span>
+</button>
+
+<div id="fade"></div>
+<div id="player"><div class="inner">
+  <div id="noAudio">Reading only — this dialogue has not been recorded yet.</div>
+  <div class="seekRow">
+    <span id="curTime">0:00</span>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">
+    <span id="durTime">0:00</span>
+  </div>
+  <div class="controlsRow">
+    <div class="transport">
+      <button class="ctrlBtn skipBtn" id="prevLine" aria-label="Previous line">
+        <svg viewBox="0 0 24 24" class="arc"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
+      </button>
+      <button id="playBtn" class="ctrlBtn" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ctrlBtn skipBtn" id="nextLine" aria-label="Next line">
+        <svg viewBox="0 0 24 24" class="arc"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="sizeSlot">
+      <button id="sizeBtn" type="button" aria-label="Text size and display"><small>A</small>A</button>
+      <div id="sizePop">
+        <div class="popRow">
+          <button id="sizeDown" type="button" aria-label="Smaller text" style="font-size:.95rem">A</button>
+          <div id="sizeDots"></div>
+          <button id="sizeUp" type="button" aria-label="Larger text" style="font-size:1.45rem">A</button>
+        </div>
+        <button id="hlBtn" class="popRow toggle" type="button" role="switch" aria-checked="false">
+          <span>Highlight word</span><i class="sw"></i>
+        </button>
+        <button id="darkBtn" class="popRow toggle" type="button" role="switch" aria-checked="false">
+          <span>Dark mode</span><i class="sw"></i>
+        </button>
+      </div>
+    </div>
+    <div class="speedSlot">
+      <select id="speed" aria-label="Speed">
+        <option value="0.75">0.75&times;</option><option value="1" selected>1&times;</option>
+        <option value="1.15">1.15&times;</option><option value="1.25">1.25&times;</option><option value="1.5">1.5&times;</option>
+      </select>
+    </div>
+  </div>
+</div></div>
+
+<button id="mini" type="button" aria-label="Show playback controls">
+  <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span id="miniTime">0:00</span>
+</button>
+<audio id="audio" preload="metadata"></audio>
+
+<script src="data/toc.js"></script>
+<script src="crypt.js"></script>
+<script src="reader.js"></script>
+</body>
+</html>

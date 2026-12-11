@@ -1,0 +1,10 @@
+{
+  "name": "The Dialogues of Joshua and Deutera",
+  "short_name": "Dialogues",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF9F2",
+  "theme_color": "#B4A67F",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png" }]
+}
