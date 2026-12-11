@@ -17,7 +17,11 @@ async function decryptText(key, url){ const buf = await (await fetch(url)).array
 function getKey(){
   return new Promise(async resolve => {
     let stored = null; try { stored = localStorage.getItem(DLG_KEY_STORE); } catch(e){}
-    if(stored){ try { return resolve(await importKey(b64(stored))); } catch(e){ try { localStorage.removeItem(DLG_KEY_STORE); } catch(_){} } }
+    if(stored){ try { const k = await importKey(b64(stored));
+        const meta = await (await fetch('key.json', {cache:'no-cache'})).json();
+        await decryptBuf(k, b64(meta.check));   // a key from an older passphrase fails here
+        return resolve(k);
+      } catch(e){ try { localStorage.removeItem(DLG_KEY_STORE); } catch(_){} } }
     const gate = document.getElementById('gate'); gate.classList.add('open');
     setTimeout(() => { const pw = document.getElementById('pw'); if(pw) pw.focus(); }, 50);
     document.getElementById('gateForm').addEventListener('submit', async e => {
