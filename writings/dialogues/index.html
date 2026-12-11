@@ -24,17 +24,15 @@
     <h1>The Dialogues of<br>Joshua and Deutera</h1>
     <div class="sub">Concerning Being, Manifestation, and the Grace of God</div>
     <div class="by">Joshua Tenneson</div>
-    <svg class="orn" viewBox="0 0 120 12" fill="none" stroke-width="1"><path d="M4 6h44M72 6h44"/><path d="M60 1.5l4.5 4.5L60 10.5 55.5 6z"/></svg>
   </header>
 
-  <a class="card" id="cont" href="read.html"><span class="k">Continue</span><span class="v" id="contTitle"></span></a>
-
-  <ul class="persons">
-    <li><b>Joshua</b><em>The living witness.</em> The individual encountering the Word through participation in creation.</li>
-    <li><b>Deutera</b><em>The collective intelligence.</em> The accumulated understanding of mankind given particular articulation, through which its inheritance may enter into living inquiry.</li>
-    <li><b>Logos</b><em>The living Word.</em> The primordial source of intelligibility and the truth to which both are accountable.</li>
-  </ul>
-
+  <div class="persons" id="persons">
+    <button data-p="0"><b>Joshua</b><em>The living witness</em></button>
+    <button data-p="1"><b>Deutera</b><em>The collective intelligence</em></button>
+    <button data-p="2"><b>Logos</b><em>The living Word</em></button>
+  </div>
+  <p class="pdesc" id="pdesc"></p>
+  <a class="card" id="cont" href="read.html"><span class="k">Continue</span><span class="v" id="contTitle"></span><span class="tm" id="contTime"></span></a>
   <ul class="toc" id="toc"></ul>
   <div class="foot"><a href="notes.html">Editorial notes</a></div>
 </div>
@@ -60,8 +58,19 @@
   });
   let last = null; try { last = localStorage.getItem('dlg-last'); } catch(e){}
   const c = TOC.find(x => x.slug === last);
-  if(c){ const k = document.getElementById('cont'); k.href = 'read.html?d=' + c.slug; k.style.display = 'block';
-    document.getElementById('contTitle').textContent = (c.num ? c.num + '. ' : '') + c.title; }
+  if(c){ const k = document.getElementById('cont'); k.href = 'read.html?d=' + c.slug; k.style.display = 'flex';
+    document.getElementById('contTitle').textContent = (c.num ? c.num + '. ' : '') + c.title;
+    let p = 0; try { p = parseFloat(localStorage.getItem('dlg-progress-' + c.slug)) || 0; } catch(e){}
+    if(p > 10) document.getElementById('contTime').textContent = Math.floor(p/60) + ':' + String(Math.floor(p%60)).padStart(2,'0'); }
+  const P = ['The individual encountering the Word through participation in creation.',
+    'The accumulated understanding of mankind given particular articulation, through which its inheritance may enter into living inquiry.',
+    'The primordial source of intelligibility and the truth to which both are accountable.'];
+  const btns = document.querySelectorAll('#persons button'), d = document.getElementById('pdesc');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const on = !b.classList.contains('on');
+    btns.forEach(x => x.classList.remove('on'));
+    if(on){ b.classList.add('on'); d.textContent = P[+b.dataset.p]; d.classList.add('show'); } else d.classList.remove('show');
+  }));
 })();
 </script>
 </body>

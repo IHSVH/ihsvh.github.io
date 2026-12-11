@@ -160,20 +160,27 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 /* home + notes */
 .home .bar, .notes .bar{grid-template-columns:44px 1fr 44px;}
 .home .wrap{max-width:600px;padding-bottom:70px;}
-.home header{padding:46px 0 20px;}
-.home header h1{font-style:normal;font-size:clamp(1.9rem,8vw,2.55rem);line-height:1.12;}
-.home header .sub{font-family:var(--display);font-style:italic;font-size:1.18rem;color:var(--ink-dim);margin-top:10px;}
-.home header .by{font-family:var(--sans);font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin-top:16px;}
-.card{display:block;margin:6px 0 26px;padding:16px 18px;border:1px solid var(--rule);border-radius:12px;background:var(--page);text-decoration:none;color:var(--ink-soft);}
-.card .k{font-family:var(--sans);font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-deep);}
-.card .v{display:block;font-family:var(--display);font-style:italic;font-size:1.3rem;color:var(--ink);margin-top:4px;}
-#cont{display:none;}
-.persons{margin:4px 0 30px;padding:0;list-style:none;border-top:1px solid var(--rule);}
-.persons li{padding:14px 2px;border-bottom:1px solid var(--rule);font-family:var(--serif);font-size:1.08rem;line-height:1.5;}
-.persons b{display:block;font-family:var(--sans);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-deep);margin-bottom:2px;}
-.persons em{font-family:var(--display);font-size:1.12rem;color:var(--ink);}
+.home header{padding:26px 0 14px;}
+.home header h1{font-style:normal;font-size:clamp(1.6rem,7vw,2.2rem);line-height:1.12;}
+.home header .sub{font-family:var(--display);font-style:italic;font-size:1.02rem;color:var(--ink-dim);margin-top:6px;}
+.home header .by{font-family:var(--sans);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin-top:10px;}
+.persons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 0;}
+.persons button{appearance:none;border:1px solid var(--rule);background:transparent;border-radius:10px;padding:8px 4px;cursor:pointer;text-align:center;color:inherit;font:inherit;}
+.persons button.on{border-color:var(--gold);background:var(--page);}
+.persons b{display:block;font-family:var(--sans);font-size:.66rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-deep);}
+.persons em{display:block;font-family:var(--display);font-size:.92rem;line-height:1.2;color:var(--ink-soft);margin-top:2px;}
+.pdesc{display:none;margin:8px 2px 0;font-family:var(--serif);font-size:1rem;line-height:1.45;color:var(--ink-soft);text-align:center;}
+.pdesc.show{display:block;}
+.card{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px;padding:11px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--page);text-decoration:none;color:var(--ink-soft);}
+.card .k{font-family:var(--sans);font-size:.66rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-deep);flex:0 0 auto;}
+.card .v{flex:1 1 auto;font-family:var(--display);font-style:italic;font-size:1.12rem;color:var(--ink);}
+.card .tm{font-family:var(--sans);font-size:.72rem;color:var(--ink-dim);}
+.home .toc a{padding:8px 14px;}
+.home .toc .bk{padding:14px 14px 2px;}
+.home .toc .bk i{display:inline;margin:0 0 0 6px;font-size:.92rem;}
+.home .toc .bk i::before{content:"— ";}
 .toc{list-style:none;margin:0;padding:0;}
-.foot{margin:34px 0 0;text-align:center;font-family:var(--sans);font-size:.8rem;}
+.foot{margin:20px 0 0;text-align:center;font-family:var(--sans);font-size:.8rem;}
 .foot a{color:var(--ink-dim);text-decoration:none;border-bottom:1px solid var(--rule);}
 .notes .wrap{max-width:680px;padding-bottom:80px;}
 .notes .body h2{font-family:var(--display);font-style:italic;font-weight:400;font-size:1.5rem;color:var(--ink);margin:36px 0 10px;}
