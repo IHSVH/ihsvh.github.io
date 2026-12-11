@@ -34,8 +34,8 @@ function buildToc(list, current){
     const li = document.createElement('li'), a = document.createElement('a');
     a.href = 'read.html?d=' + c.slug;
     if(c.slug === current) a.classList.add('active');
-    let done = false; try { done = localStorage.getItem('dlg-done-' + c.slug) === '1'; } catch(e){}
-    a.innerHTML = '<span class="r">' + (c.num || '') + '</span><span class="t">' + c.title + '</span>' + (done ? '<span class="done">Heard</span>' : '');
+    let done = false, prog = 0; try { done = localStorage.getItem('dlg-done-' + c.slug) === '1'; prog = parseFloat(localStorage.getItem('dlg-progress-' + c.slug)) || 0; } catch(e){}
+    a.innerHTML = '<span class="r">' + (c.num || '') + '</span><span class="t">' + c.title + '</span>' + (done ? '<span class="done">Heard</span>' : (prog > 10 ? '<span class="done">' + Math.floor(prog/60) + ':' + String(Math.floor(prog%60)).padStart(2,'0') + '</span>' : ''));
     li.appendChild(a); list.appendChild(li);
   });
 }
@@ -48,7 +48,7 @@ $('closeToc').addEventListener('click', () => tocOverlay.classList.remove('open'
 tocOverlay.addEventListener('click', e => { if(e.target === tocOverlay) tocOverlay.classList.remove('open'); });
 
 // ---- render: sections > turns > paragraphs > words ----
-const flatWords = [], turns = [];
+const flatWords = [], turns = [], heads = [];
 function render(D){
   document.title = (D.num ? D.num + '. ' : '') + D.title + ' — The Dialogues';
   $('barTop').textContent = D.book ? 'Book ' + D.book.num + ' · ' + D.book.name : D.title;
@@ -61,7 +61,7 @@ function render(D){
     const sec = document.createElement('section'); sec.className = 'sec';
     const h = document.createElement('h2');
     h.innerHTML = (S.n ? '<span class="n">§' + S.n + '</span>' : '') + '<span>' + S.title + '</span>';
-    sec.appendChild(h);
+    sec.appendChild(h); heads.push({ el: h, first: flatWords.length, start: null });
     S.lines.forEach(L => {
       const t = document.createElement('div'); t.className = 'line ' + (L.sp === 'D' ? 'd' : 'j');
       const who = document.createElement('span'); who.className = 'who'; who.textContent = L.sp === 'D' ? 'Deutera' : 'Joshua';
@@ -99,7 +99,15 @@ function scrollIntoReading(el, behavior){
   clearTimeout(programmaticScrollTimer); programmaticScrollTimer = setTimeout(() => { programmaticScroll = false; }, 700);
 }
 let autoFollowSuspended = false, resumeHideTimer = null;
+function headAt(t){ for(let k = heads.length - 1; k >= 0; k--){ const H = heads[k]; if(H.start === null || H.start > t) continue; const fw = flatWords[H.first]; return (fw && t < fw.start) ? k : -1; } return -1; }
 function updateHighlight(){
+  const hk = headAt(audio.currentTime);
+  if(hk >= 0){
+    if(activeHead !== hk){ activeHead = hk; setActiveSeg(heads[hk].el); if(!autoFollowSuspended) scrollIntoReading(hk === 0 && heads[0].start === 0 ? $('hTitle') : heads[hk].el); }
+    return;
+  }
+  activeHead = -1;
+  if(activeSeg && activeSeg.tagName === 'H2' && lastIdx >= 0){ setActiveSeg(flatWords[lastIdx].seg); if(!autoFollowSuspended) scrollIntoReading(flatWords[lastIdx].seg); }
   const idx = binarySearchWord(audio.currentTime);
   if(idx < 0) return;
   if(idx < lastIdx - 2){ syncSpokenState(false); return; }
@@ -115,12 +123,16 @@ let rafId = 0;
 function tick(){ rafId = 0; if(audio.paused) return; updateHighlight(); rafId = requestAnimationFrame(tick); }
 function startTick(){ if(!rafId) rafId = requestAnimationFrame(tick); }
 audio.addEventListener('play', startTick); audio.addEventListener('playing', startTick);
+let activeHead = -1;
 function syncSpokenState(scrollBehavior){
   const idx = binarySearchWord(audio.currentTime);
   flatWords.forEach((w,i) => { w.el.classList.remove('current','spoken'); if(i<idx) w.el.classList.add('spoken'); if(i===idx) w.el.classList.add('current'); });
   setActiveSeg(idx>=0 ? flatWords[idx].seg : null);
   lastIdx = idx; autoFollowSuspended = false; hideResumeBtn();
-  if(scrollBehavior && idx>=0) scrollIntoReading(flatWords[idx].seg, scrollBehavior === true ? 'smooth' : scrollBehavior);
+  activeHead = -1; const hk = headAt(audio.currentTime);
+  if(hk >= 0){ activeHead = hk; setActiveSeg(heads[hk].el); }
+  const tgt = hk >= 0 ? (hk === 0 && heads[0].start === 0 ? $('hTitle') : heads[hk].el) : (idx >= 0 ? flatWords[idx].seg : null);
+  if(scrollBehavior && tgt) scrollIntoReading(tgt, scrollBehavior === true ? 'smooth' : scrollBehavior);
 }
 function showResumeBtn(){ resumeBtn.classList.add('show'); clearTimeout(resumeHideTimer); resumeHideTimer = setTimeout(() => resumeBtn.classList.remove('show'), 4000); }
 function hideResumeBtn(){ resumeBtn.classList.remove('show'); clearTimeout(resumeHideTimer); }
@@ -183,14 +195,15 @@ function applyResume(){
   if(resumeTarget === null) return;
   if(audio.duration && resumeTarget >= audio.duration - 2){ settleResume(); return; }
   if(Math.abs(audio.currentTime - resumeTarget) < 1.5){ settleResume(); return; }
-  if(resumeTries++ > 6){ settleResume(); return; }
+  if(resumeTries++ > 24){ settleResume(); return; }
   try { audio.currentTime = resumeTarget; } catch(e){}
   seek.value = Math.floor(resumeTarget*10); curTime.textContent = fmt(resumeTarget);
   syncSpokenState('auto');
 }
 function userNavigated(){ settleResume(); saveProgress(true); }
 audio.addEventListener('loadedmetadata', () => { seek.max = Math.floor(audio.duration*10); durTime.textContent = fmt(audio.duration); audio.playbackRate = parseFloat(speedEl.value); applyResume(); });
-audio.addEventListener('canplay', applyResume);
+audio.addEventListener('canplay', applyResume); audio.addEventListener('loadeddata', applyResume); audio.addEventListener('playing', applyResume);
+audio.addEventListener('timeupdate', () => { if(resumeTarget !== null && audio.currentTime > 0.3) applyResume(); });
 audio.addEventListener('play', applyResume);
 audio.addEventListener('seeked', () => { if(resumeTarget !== null && Math.abs(audio.currentTime - resumeTarget) < 1.5) settleResume(); syncSpokenState(false); saveProgress(); });
 let lastSaveAt = 0;
@@ -264,6 +277,7 @@ textEl.addEventListener('click', e => {
   const T = pack.timing;
   if(!(T && Array.isArray(T.starts) && T.starts.length === flatWords.length)){ player.classList.add('silent'); return; }
   T.starts.forEach((s, i) => flatWords[i].start = s);
+  if(Array.isArray(T.heads) && T.heads.length === heads.length) T.heads.forEach((s, k) => heads[k].start = s);
   hasAudio = true; document.body.classList.add('has-audio');
   if(resumeTarget !== null) syncSpokenState('auto');
   const note = $('noAudio');
@@ -277,6 +291,7 @@ textEl.addEventListener('click', e => {
         const out = new Uint8Array(got); let o = 0; for(const v of parts){ out.set(v, o); o += v.length; } buf = out.buffer;
       } else buf = await res.arrayBuffer();
       const plain = await decryptBuf(key, buf);
+      audio.preload = 'auto';
       audio.src = URL.createObjectURL(new Blob([plain], {type:'audio/mpeg'}));
       player.classList.remove('silent');
     } catch(err){ note.textContent = 'Audio didn’t load — tap to retry'; note.style.cursor = 'pointer'; note.onclick = e => { e.stopPropagation(); loadAudio(); }; }
