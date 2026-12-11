@@ -201,3 +201,9 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 
 .sec h2.active{background:var(--seg-hl);border-radius:6px;}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 52px);transform:translate(-50%,0);z-index:60;opacity:0;width:32px;height:32px;border-radius:16px;background:var(--page);border:1px solid var(--rule);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:16px;pointer-events:none;transition:opacity .15s;}
+/* every row reads as tappable: chevron at the right, a mark where there is no numeral, a press state */
+.toc a::after{content:"›";font-family:var(--sans);font-size:1.2rem;line-height:1;color:var(--gold);margin-left:8px;align-self:center;}
+.toc a .r:empty::before{content:"◇";font-family:var(--sans);font-size:.8rem;}
+.toc a:active{background:var(--seg-hl);}
+@media (hover:hover){ .toc a:hover{background:var(--seg-hl);} }
+.card::after{content:"›";font-family:var(--sans);font-size:1.2rem;line-height:1;color:var(--gold);align-self:center;}
