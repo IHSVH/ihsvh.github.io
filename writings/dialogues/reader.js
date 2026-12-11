@@ -283,3 +283,11 @@ textEl.addEventListener('click', e => {
   }
   loadAudio();
 })();
+
+// keep the screen awake while reading aloud
+let wakeLock = null;
+async function holdWake(){ try { if('wakeLock' in navigator && !audio.paused && document.visibilityState === 'visible' && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch(e){} }
+function dropWake(){ try { if(wakeLock){ wakeLock.release(); wakeLock = null; } } catch(e){} }
+audio.addEventListener('play', holdWake); audio.addEventListener('playing', holdWake);
+audio.addEventListener('pause', dropWake); audio.addEventListener('ended', dropWake);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') holdWake(); });
