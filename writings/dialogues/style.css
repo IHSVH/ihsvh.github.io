@@ -200,3 +200,4 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 #gateMsg{min-height:1.4em;margin-top:12px;font-family:var(--sans);font-size:.85rem;color:var(--ink-dim);}
 
 .sec h2.active{background:var(--seg-hl);border-radius:6px;}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 52px);transform:translate(-50%,0);z-index:60;opacity:0;width:32px;height:32px;border-radius:16px;background:var(--page);border:1px solid var(--rule);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:16px;pointer-events:none;transition:opacity .15s;}
