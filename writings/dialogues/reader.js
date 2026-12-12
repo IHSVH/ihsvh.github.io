@@ -162,13 +162,13 @@ function stepTurn(dir){
   if(dir < 0 && cur >= 0 && audio.currentTime - turnStart(turns[cur]) > 1.5) i = cur;
   i = Math.max(0, Math.min(turns.length - 1, i));
   const s = turnStart(turns[i]); if(s == null) return;
-  audio.currentTime = s; syncSpokenState(true); userNavigated();
+  seekTo(s); syncSpokenState(true); userNavigated();
 }
 $('prevLine').addEventListener('click', () => stepTurn(-1));
 $('nextLine').addEventListener('click', () => stepTurn(1));
 document.addEventListener('keydown', e => {
   if(e.target.closest('select, input')) return;
-  if(e.code === 'Space' && !e.target.closest('button')){ e.preventDefault(); if(!hasAudio) return; if(audio.paused) audio.play(); else audio.pause(); }
+  if(e.code === 'Space' && !e.target.closest('button')){ e.preventDefault(); if(!hasAudio) return; if(audio.paused) startPlay(); else audio.pause(); }
   else if(e.code === 'ArrowRight'){ e.preventDefault(); stepTurn(1); }
   else if(e.code === 'ArrowLeft'){ e.preventDefault(); stepTurn(-1); }
 });
@@ -183,6 +183,22 @@ audio.addEventListener('timeupdate', () => {
 });
 const PROGRESS_KEY = 'dlg-progress-' + SLUG, DONE_KEY = 'dlg-done-' + SLUG;
 let resumeTarget = null, progressArmed = false, resumeTries = 0;
+// A seek asked for before the audio can take it (still loading, or iOS not yet started) is held and applied as soon as it can be.
+let pendingSeek = null, seekTries = 0;
+function applySeek(){
+  if(pendingSeek === null || !audio.src || audio.readyState < 1) return;
+  if(Math.abs(audio.currentTime - pendingSeek) < 0.4){ pendingSeek = null; return; }
+  if(seekTries++ > 40){ pendingSeek = null; return; }
+  try { audio.currentTime = pendingSeek; } catch(e){}
+}
+function seekTo(t){ pendingSeek = t; seekTries = 0; seek.value = Math.floor(t*10); curTime.textContent = fmt(t); applySeek(); }
+['loadedmetadata','loadeddata','canplay','play','playing','seeked','timeupdate'].forEach(ev => audio.addEventListener(ev, applySeek));
+// buffering indicator on the play button and the collapsed pill
+function setBuf(on){ playBtn.classList.toggle('buffering', on); const m = $('mini'); if(m) m.classList.toggle('buffering', on); }
+function startPlay(){ if(audio.readyState < 3) setBuf(true); const p = audio.play(); if(p && p.catch) p.catch(() => setBuf(false)); }
+audio.addEventListener('waiting', () => setBuf(true));
+audio.addEventListener('seeking', () => { if(!audio.paused) setBuf(true); });
+['playing','seeked','canplaythrough','pause','ended','error'].forEach(ev => audio.addEventListener(ev, () => { if(ev === 'pause' || ev === 'error' || !audio.seeking) setBuf(false); }));
 try { const saved = parseFloat(localStorage.getItem(PROGRESS_KEY)); if(!isNaN(saved) && saved > 3) resumeTarget = saved; } catch(e){}
 if(resumeTarget === null) progressArmed = true; else curTime.textContent = fmt(resumeTarget);
 function saveProgress(force){
@@ -196,7 +212,8 @@ function applyResume(){
   if(audio.duration && resumeTarget >= audio.duration - 2){ settleResume(); return; }
   if(Math.abs(audio.currentTime - resumeTarget) < 1.5){ settleResume(); return; }
   if(resumeTries++ > 24){ settleResume(); return; }
-  try { audio.currentTime = resumeTarget; } catch(e){}
+  if(pendingSeek === null) pendingSeek = resumeTarget;
+  applySeek();
   seek.value = Math.floor(resumeTarget*10); curTime.textContent = fmt(resumeTarget);
   syncSpokenState('auto');
 }
@@ -215,11 +232,11 @@ window.addEventListener('pagehide', () => saveProgress());
 const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 audio.addEventListener('play', () => { playBtn.classList.add('playing'); playBtn.innerHTML = PAUSE; playBtn.setAttribute('aria-label','Pause'); scheduleCollapse(); });
 audio.addEventListener('pause', () => { playBtn.classList.remove('playing'); playBtn.innerHTML = PLAY; playBtn.setAttribute('aria-label','Play'); clearTimeout(collapseTimer); setCollapsed(false); });
-playBtn.addEventListener('click', () => { if(!hasAudio) return; if(audio.paused) audio.play(); else audio.pause(); });
+playBtn.addEventListener('click', () => { if(!hasAudio) return; if(audio.paused) startPlay(); else audio.pause(); });
 seek.addEventListener('mousedown', () => seekDragging = true);
 seek.addEventListener('touchstart', () => seekDragging = true, {passive:true});
 seek.addEventListener('input', () => { curTime.textContent = fmt(seek.value/10); });
-seek.addEventListener('change', () => { audio.currentTime = seek.value/10; seekDragging = false; syncSpokenState(true); userNavigated(); });
+seek.addEventListener('change', () => { seekTo(seek.value/10); seekDragging = false; syncSpokenState(true); userNavigated(); });
 try { const r = parseFloat(localStorage.getItem('dlg-speed')); if(r) speedEl.value = String(r); } catch(e){}
 speedEl.addEventListener('change', () => { audio.playbackRate = parseFloat(speedEl.value); try { localStorage.setItem('dlg-speed', speedEl.value); } catch(e){} });
 
@@ -263,8 +280,8 @@ document.addEventListener('click', e => { if(!e.target.closest('.sizeSlot')) $('
 textEl.addEventListener('click', e => {
   if(!hasAudio || !e.target.classList.contains('word')) return;
   const w = flatWords.find(x => x.el === e.target); if(!w || w.start == null) return;
-  audio.currentTime = w.start; syncSpokenState(false); userNavigated();
-  if(audio.paused) audio.play();
+  seekTo(w.start); syncSpokenState(false); userNavigated();
+  if(audio.paused) startPlay();
 });
 
 // ---- boot (encrypted: data/<slug>.bin holds {dialogue, timing}; audio/<slug>.bin the mp3) ----
@@ -282,7 +299,7 @@ textEl.addEventListener('click', e => {
   if(resumeTarget !== null) syncSpokenState('auto');
   const note = $('noAudio');
   async function loadAudio(){
-    player.classList.add('silent'); note.textContent = 'Loading audio…'; note.onclick = null;
+    player.classList.add('silent'); note.textContent = 'Loading audio…'; note.onclick = null; setBuf(true);
     try {
       const res = await fetch('audio/' + SLUG + '.bin'); if(!res.ok) throw new Error(res.status);
       const total = +res.headers.get('content-length') || 0; let buf;
@@ -293,8 +310,9 @@ textEl.addEventListener('click', e => {
       const plain = await decryptBuf(key, buf);
       audio.preload = 'auto';
       audio.src = URL.createObjectURL(new Blob([plain], {type:'audio/mpeg'}));
-      player.classList.remove('silent');
-    } catch(err){ note.textContent = 'Audio didn’t load — tap to retry'; note.style.cursor = 'pointer'; note.onclick = e => { e.stopPropagation(); loadAudio(); }; }
+      player.classList.remove('silent'); setBuf(false);
+      if(resumeTarget !== null && pendingSeek === null) seekTo(resumeTarget); else applySeek();
+    } catch(err){ setBuf(false); note.textContent = 'Audio didn’t load — tap to retry'; note.style.cursor = 'pointer'; note.onclick = e => { e.stopPropagation(); loadAudio(); }; }
   }
   loadAudio();
 })();

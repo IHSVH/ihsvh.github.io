@@ -207,3 +207,9 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 .toc a:active{background:var(--seg-hl);}
 @media (hover:hover){ .toc a:hover{background:var(--seg-hl);} }
 .card::after{content:"›";font-family:var(--sans);font-size:1.2rem;line-height:1;color:var(--gold);align-self:center;}
+/* buffering */
+#playBtn{position:relative;}
+#playBtn.buffering::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid transparent;border-top-color:var(--gold);border-right-color:var(--gold);animation:dlgspin .8s linear infinite;}
+#mini.buffering svg{display:none;}
+#mini.buffering::before{content:"";width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:dlgspin .8s linear infinite;}
+@keyframes dlgspin{to{transform:rotate(360deg);}}
