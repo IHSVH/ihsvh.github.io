@@ -217,3 +217,5 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 .toc a.pending{opacity:.32;cursor:default;}
 .toc a.pending::after{content:none;}
 .toc a.pending:active{background:none;}
+
+#hBook .bsub{display:block;margin-top:6px;font-family:var(--display);font-size:1rem;font-weight:400;font-style:italic;letter-spacing:0;text-transform:none;color:var(--ink-dim);}

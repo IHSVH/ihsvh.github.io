@@ -54,7 +54,9 @@ function render(D){
   document.title = (D.num ? D.num + '. ' : '') + D.title + ' — The Dialogues';
   $('barTop').textContent = D.book ? 'Book ' + D.book.num + ' · ' + D.book.name : D.title;
   $('barSub').textContent = D.book ? (D.num + '. ' + D.title) : 'The Dialogues of Joshua and Deutera';
-  $('hBook').textContent = D.book ? 'Book ' + D.book.num + ' — ' + D.book.name : '';
+  // the book heading appears (and is spoken) only at the first dialogue of each book
+  const firstOfBook = D.book && (TOC.find(c => c.book === D.book.num) || {}).slug === SLUG;
+  $('hBook').innerHTML = firstOfBook ? D.book.name + (D.book.sub ? '<i class="bsub">' + D.book.sub + '</i>' : '') : '';
   $('hNum').textContent = D.num || '';
   $('hTitle').textContent = D.title;
   $('hSource').textContent = D.source ? 'Source: ' + D.source : '';
@@ -190,7 +192,17 @@ function applySeek(){
   if(pendingSeek === null || !audio.src || audio.readyState < 1) return;
   if(Math.abs(audio.currentTime - pendingSeek) < 0.4){ pendingSeek = null; return; }
   if(seekTries++ > 40){ pendingSeek = null; return; }
+  // if the player will not seek (iOS can refuse on decrypted sources), reload it at the target time
+  const unseekable = !audio.seekable || audio.seekable.length === 0 || audio.seekable.end(0) < pendingSeek;
+  if(audioBase && (seekTries > 4 || (unseekable && audio.readyState >= 1))){ hardSeek(pendingSeek); return; }
   try { audio.currentTime = pendingSeek; } catch(e){}
+}
+let audioBase = null, hardSeekAt = -1;
+function hardSeek(t){
+  if(Math.abs(hardSeekAt - t) < 0.2 && seekTries < 20) return;   // already reloading there
+  hardSeekAt = t; const wasPlaying = !audio.paused;
+  audio.src = audioBase + '#t=' + t.toFixed(2); audio.load();
+  if(wasPlaying){ const p = audio.play(); if(p && p.catch) p.catch(() => {}); }
 }
 function seekTo(t){ pendingSeek = t; seekTries = 0; seek.value = Math.floor(t*10); curTime.textContent = fmt(t); applySeek(); }
 ['loadedmetadata','loadeddata','canplay','play','playing','seeked','timeupdate'].forEach(ev => audio.addEventListener(ev, applySeek));
@@ -328,7 +340,7 @@ async function audioURL(plain){
       } else buf = await res.arrayBuffer();
       const plain = await decryptBuf(key, buf);
       audio.preload = 'auto';
-      audio.src = await audioURL(plain);
+      audioBase = await audioURL(plain); audio.src = audioBase;
       player.classList.remove('silent'); setBuf(false);
       if(resumeTarget !== null && pendingSeek === null) seekTo(resumeTarget); else applySeek();
     } catch(err){ setBuf(false); note.textContent = 'Audio didn’t load — tap to retry'; note.style.cursor = 'pointer'; note.onclick = e => { e.stopPropagation(); loadAudio(); }; }
