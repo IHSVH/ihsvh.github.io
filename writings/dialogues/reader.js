@@ -285,6 +285,24 @@ textEl.addEventListener('click', e => {
   if(audio.paused) startPlay();
 });
 
+// ---- audio source: a service-worker URL with byte ranges (iOS seeks reliably); blob URL as fallback ----
+async function audioURL(plain){
+  try {
+    if('serviceWorker' in navigator && 'caches' in window){
+      await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.ready;
+      if(!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, {once:true}); setTimeout(r, 1500); });
+      if(navigator.serviceWorker.controller){
+        const path = new URL('__audio/' + SLUG + '.mp3', location.href).pathname;
+        const c = await caches.open('dlg-audio');
+        await c.put(path, new Response(plain, {headers: {'Content-Type': 'audio/mpeg'}}));
+        return path + '?v=' + (document.documentElement.dataset.v || '');
+      }
+    }
+  } catch(e){}
+  return URL.createObjectURL(new Blob([plain], {type:'audio/mpeg'}));
+}
+
 // ---- boot (encrypted: data/<slug>.bin holds {dialogue, timing}; audio/<slug>.bin the mp3) ----
 (async () => {
   const key = await getKey();
@@ -310,7 +328,7 @@ textEl.addEventListener('click', e => {
       } else buf = await res.arrayBuffer();
       const plain = await decryptBuf(key, buf);
       audio.preload = 'auto';
-      audio.src = URL.createObjectURL(new Blob([plain], {type:'audio/mpeg'}));
+      audio.src = await audioURL(plain);
       player.classList.remove('silent'); setBuf(false);
       if(resumeTarget !== null && pendingSeek === null) seekTo(resumeTarget); else applySeek();
     } catch(err){ setBuf(false); note.textContent = 'Audio didn’t load — tap to retry'; note.style.cursor = 'pointer'; note.onclick = e => { e.stopPropagation(); loadAudio(); }; }
