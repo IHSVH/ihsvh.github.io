@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-v="1797048904">
+<html lang="en" data-v="1797180901">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=Cormorant+Infant:ital,wght@0,300;0,400;0,500;1,400&family=Assistant:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797048904">
+<link rel="stylesheet" href="style.css?v=1797180901">
 </head>
 <body class="home">
 <div class="bar"><span></span><span class="barTop" style="text-align:center">The Dialogues</span><span></span></div>
@@ -36,8 +36,8 @@
   <ul class="toc" id="toc"></ul>
   <div class="foot"><a href="notes.html">Editorial notes</a></div>
 </div>
-<script src="data/toc.js?v=1797048904"></script>
-<script src="crypt.js?v=1797048904"></script>
+<script src="data/toc.js?v=1797180901"></script>
+<script src="crypt.js?v=1797180901"></script>
 <script>getKey().then(() => { document.getElementById("home").style.visibility = "visible"; });</script>
 <script>
 (function(){
@@ -51,13 +51,14 @@
       list.appendChild(h);
     } else if(!c.book && book){ book = null; const h = document.createElement('li'); h.className = 'bk'; list.appendChild(h); }
     const li = document.createElement('li'), a = document.createElement('a');
+    if(c.pending){ a.className = 'pending'; a.innerHTML = '<span class="r">' + (c.num || '') + '</span><span class="t">' + c.title + '</span>'; li.appendChild(a); list.appendChild(li); return; }
     a.href = 'read.html?d=' + c.slug;
     let done = false, prog = 0; try { done = localStorage.getItem('dlg-done-' + c.slug) === '1'; prog = parseFloat(localStorage.getItem('dlg-progress-' + c.slug)) || 0; } catch(e){}
     a.innerHTML = '<span class="r">' + (c.num || '') + '</span><span class="t">' + c.title + '</span>' + (done ? '<span class="done">Heard</span>' : (prog > 10 ? '<span class="done">' + Math.floor(prog/60) + ':' + String(Math.floor(prog%60)).padStart(2,'0') + '</span>' : ''));
     li.appendChild(a); list.appendChild(li);
   });
   let last = null; try { last = localStorage.getItem('dlg-last'); } catch(e){}
-  const c = TOC.find(x => x.slug === last);
+  const c = TOC.find(x => x.slug === last && !x.pending);
   if(c){ const k = document.getElementById('cont'); k.href = 'read.html?d=' + c.slug; k.style.display = 'flex';
     document.getElementById('contTitle').textContent = (c.num ? c.num + '. ' : '') + c.title;
     let p = 0; try { p = parseFloat(localStorage.getItem('dlg-progress-' + c.slug)) || 0; } catch(e){}
@@ -73,6 +74,6 @@
   }));
 })();
 </script>
-<script src="refresh.js?v=1797048904"></script>
+<script src="refresh.js?v=1797180901"></script>
 </body>
 </html>

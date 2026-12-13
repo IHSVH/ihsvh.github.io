@@ -213,3 +213,7 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 #mini.buffering svg{display:none;}
 #mini.buffering::before{content:"";width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:dlgspin .8s linear infinite;}
 @keyframes dlgspin{to{transform:rotate(360deg);}}
+
+.toc a.pending{opacity:.32;cursor:default;}
+.toc a.pending::after{content:none;}
+.toc a.pending:active{background:none;}

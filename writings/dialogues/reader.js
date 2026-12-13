@@ -32,6 +32,7 @@ function buildToc(list, current){
       list.appendChild(h);
     } else if(!c.book && book){ book = null; const h = document.createElement('li'); h.className = 'bk'; list.appendChild(h); }
     const li = document.createElement('li'), a = document.createElement('a');
+    if(c.pending){ a.className = 'pending'; a.innerHTML = '<span class="r">' + (c.num || '') + '</span><span class="t">' + c.title + '</span>'; li.appendChild(a); list.appendChild(li); return; }
     a.href = 'read.html?d=' + c.slug;
     if(c.slug === current) a.classList.add('active');
     let done = false, prog = 0; try { done = localStorage.getItem('dlg-done-' + c.slug) === '1'; prog = parseFloat(localStorage.getItem('dlg-progress-' + c.slug)) || 0; } catch(e){}
@@ -79,7 +80,7 @@ function render(D){
     });
     textEl.appendChild(sec);
   });
-  const i = TOC.findIndex(c => c.slug === SLUG), nx = TOC[i + 1], next = $('next');
+  const i = TOC.findIndex(c => c.slug === SLUG), nx = TOC.slice(i + 1).find(c => !c.pending), next = $('next');
   if(nx){ next.href = 'read.html?d=' + nx.slug; next.innerHTML = 'Next' + (nx.num ? ' · ' + nx.num : '') + '<b>' + nx.title + '</b>'; }
   else { next.href = 'index.html'; next.innerHTML = 'The end<b>Return to the beginning</b>'; }
 }
