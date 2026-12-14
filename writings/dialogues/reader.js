@@ -112,15 +112,15 @@ function setIntro(hk, t){
   sec.classList.add('intro'); sec.style.setProperty('--p', p.toFixed(3));
 }
 function updateHighlight(){
-  const hk = headAt(audio.currentTime);
-  setIntro(hk, audio.currentTime);
+  const hk = headAt(now());
+  setIntro(hk, now());
   if(hk >= 0){
     if(activeHead !== hk){ activeHead = hk; setActiveSeg(heads[hk].el); if(!autoFollowSuspended) scrollIntoReading(hk === 0 && heads[0].start === 0 ? $('hTitle') : heads[hk].el); }
     return;
   }
   activeHead = -1;
   if(activeSeg && activeSeg.tagName === 'H2' && lastIdx >= 0){ setActiveSeg(flatWords[lastIdx].seg); if(!autoFollowSuspended) scrollIntoReading(flatWords[lastIdx].seg); }
-  const idx = binarySearchWord(audio.currentTime);
+  const idx = binarySearchWord(now());
   if(idx < 0) return;
   if(idx < lastIdx - 2){ syncSpokenState(false); return; }
   if(idx <= lastIdx){ if(!flatWords[lastIdx].el.classList.contains('current')) syncSpokenState(false); return; }
@@ -137,11 +137,11 @@ function startTick(){ if(!rafId) rafId = requestAnimationFrame(tick); }
 audio.addEventListener('play', startTick); audio.addEventListener('playing', startTick);
 let activeHead = -1;
 function syncSpokenState(scrollBehavior){
-  const idx = binarySearchWord(audio.currentTime);
+  const idx = binarySearchWord(now());
   flatWords.forEach((w,i) => { w.el.classList.remove('current','spoken'); if(i<idx) w.el.classList.add('spoken'); if(i===idx) w.el.classList.add('current'); });
   setActiveSeg(idx>=0 ? flatWords[idx].seg : null);
   lastIdx = idx; autoFollowSuspended = false; hideResumeBtn();
-  activeHead = -1; const hk = headAt(audio.currentTime); setIntro(hk, audio.currentTime);
+  activeHead = -1; const hk = headAt(now()); setIntro(hk, now());
   if(hk >= 0){ activeHead = hk; setActiveSeg(heads[hk].el); }
   const tgt = hk >= 0 ? (hk === 0 && heads[0].start === 0 ? $('hTitle') : heads[hk].el) : (idx >= 0 ? flatWords[idx].seg : null);
   if(scrollBehavior && tgt) scrollIntoReading(tgt, scrollBehavior === true ? 'smooth' : scrollBehavior);
@@ -171,7 +171,7 @@ function stepTurn(dir){
   if(!hasAudio) return;
   const cur = activeSeg ? turns.indexOf(activeSeg) : -1;
   let i = cur + dir;
-  if(dir < 0 && cur >= 0 && audio.currentTime - turnStart(turns[cur]) > 1.5) i = cur;
+  if(dir < 0 && cur >= 0 && now() - turnStart(turns[cur]) > 1.5) i = cur;
   i = Math.max(0, Math.min(turns.length - 1, i));
   const s = turnStart(turns[i]); if(s == null) return;
   seekTo(s); syncSpokenState(true); userNavigated();
@@ -189,32 +189,51 @@ document.addEventListener('keydown', e => {
 let seekDragging = false, hasAudio = false;
 audio.addEventListener('timeupdate', () => {
   updateHighlight();
-  if(!seekDragging){ seek.value = Math.floor(audio.currentTime*10); curTime.textContent = fmt(audio.currentTime); }
-  miniTime.textContent = fmt(audio.currentTime);
-  if(audio.duration) progressFill.style.width = (audio.currentTime / audio.duration * 100) + '%';
+  if(!seekDragging){ seek.value = Math.floor(now()*10); curTime.textContent = fmt(now()); }
+  miniTime.textContent = fmt(now());
+  if(dur()) progressFill.style.width = (now() / dur() * 100) + '%';
 });
 const PROGRESS_KEY = 'dlg-progress-' + SLUG, DONE_KEY = 'dlg-done-' + SLUG;
 let resumeTarget = null, progressArmed = false, resumeTries = 0;
-// A seek asked for before the audio can take it (still loading, or iOS not yet started) is held and applied as soon as it can be.
-let pendingSeek = null, seekTries = 0;
-function applySeek(){
-  if(pendingSeek === null || !audio.src || audio.readyState < 1) return;
-  if(Math.abs(audio.currentTime - pendingSeek) < 0.4){ pendingSeek = null; return; }
-  if(seekTries++ > 40){ pendingSeek = null; return; }
-  // if the player will not seek (iOS can refuse on decrypted sources), reload it at the target time
-  const unseekable = !audio.seekable || audio.seekable.length === 0 || audio.seekable.end(0) < pendingSeek;
-  if(audioBase && (seekTries > 4 || (unseekable && audio.readyState >= 1))){ hardSeek(pendingSeek); return; }
-  try { audio.currentTime = pendingSeek; } catch(e){}
+// Seeking: iOS will not reliably seek a decrypted (blob / worker-served) source, so a seek never asks the player to seek.
+// The decrypted mp3 is indexed by frame; a seek starts a new source at the frame that holds the target time,
+// and the reader's clock is that frame's time plus the player's own position.
+const FD = 1152/44100, DELAY = 1105/44100;
+let MP3 = null, FR = [], K0 = 0, fullURL = null, sliceURL = null, base = 0, totalDur = 0, pendingSeek = null;
+function now(){ return base + (audio.currentTime || 0); }
+function dur(){ return totalDur || audio.duration || 0; }
+function indexMp3(u8){
+  let p = 0;
+  if(u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) p = 10 + ((u8[6]&127)<<21 | (u8[7]&127)<<14 | (u8[8]&127)<<7 | (u8[9]&127));
+  const BR = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320], SR = [44100,48000,32000];
+  const out = [];
+  while(p + 4 <= u8.length){
+    if(u8[p] !== 0xFF || (u8[p+1] & 0xE0) !== 0xE0){ p++; continue; }
+    const br = BR[u8[p+2] >> 4], sr = SR[(u8[p+2] >> 2) & 3], pad = (u8[p+2] >> 1) & 1;
+    if(!br || !sr){ p++; continue; }
+    out.push(p); p += Math.floor(144000 * br / sr) + pad;
+  }
+  // a leading Info/Xing frame carries no audio
+  const f0 = out[0], tag = String.fromCharCode(...u8.slice(f0 + 36, f0 + 40)), tag2 = String.fromCharCode(...u8.slice(f0 + 21, f0 + 25));
+  K0 = (tag === 'Info' || tag === 'Xing' || tag2 === 'Info' || tag2 === 'Xing') ? 1 : 0;
+  return out;
 }
-let audioBase = null, hardSeekAt = -1;
-function hardSeek(t){
-  if(Math.abs(hardSeekAt - t) < 0.2 && seekTries < 20) return;   // already reloading there
-  hardSeekAt = t; const wasPlaying = !audio.paused;
-  audio.src = audioBase + '#t=' + t.toFixed(2); audio.load();
-  if(wasPlaying){ const p = audio.play(); if(p && p.catch) p.catch(() => {}); }
+function setSource(url, b){
+  const wasPlaying = !audio.paused;
+  base = b; audio.src = url; audio.load();
+  audio.defaultPlaybackRate = audio.playbackRate = parseFloat(speedEl.value);
+  if(wasPlaying){ const p = audio.play(); if(p && p.catch) p.catch(() => setBuf(false)); }
 }
-function seekTo(t){ pendingSeek = t; seekTries = 0; seek.value = Math.floor(t*10); curTime.textContent = fmt(t); applySeek(); }
-['loadedmetadata','loadeddata','canplay','play','playing','seeked','timeupdate'].forEach(ev => audio.addEventListener(ev, applySeek));
+function seekTo(t){
+  t = Math.max(0, Math.min(t, dur() ? dur() - 0.3 : t));
+  seek.value = Math.floor(t*10); curTime.textContent = fmt(t);
+  if(!MP3){ pendingSeek = t; return; }
+  if(t < 0.3){ if(sliceURL){ URL.revokeObjectURL(sliceURL); sliceURL = null; } setSource(fullURL, 0); return; }
+  const k = Math.min(FR.length - 1, K0 + Math.floor((t + DELAY) / FD));
+  const prev = sliceURL; sliceURL = URL.createObjectURL(new Blob([MP3.subarray(FR[k])], {type:'audio/mpeg'}));
+  setSource(sliceURL, (k - K0) * FD - DELAY);
+  if(prev) setTimeout(() => URL.revokeObjectURL(prev), 3000);
+}
 // buffering indicator on the play button and the collapsed pill
 function setBuf(on){ playBtn.classList.toggle('buffering', on); const m = $('mini'); if(m) m.classList.toggle('buffering', on); }
 function startPlay(){ if(audio.readyState < 3) setBuf(true); const p = audio.play(); if(p && p.catch) p.catch(() => setBuf(false)); }
@@ -225,26 +244,18 @@ try { const saved = parseFloat(localStorage.getItem(PROGRESS_KEY)); if(!isNaN(sa
 if(resumeTarget === null) progressArmed = true; else curTime.textContent = fmt(resumeTarget);
 function saveProgress(force){
   if(!hasAudio || (!progressArmed && !force)) return;
-  const t = audio.currentTime; if(!isFinite(t)) return;
+  const t = now(); if(!isFinite(t)) return;
   try { const prev = parseFloat(localStorage.getItem(PROGRESS_KEY)); if(!force && t < 5 && prev >= 10) return; localStorage.setItem(PROGRESS_KEY, String(t)); } catch(e){}
 }
 function settleResume(){ resumeTarget = null; progressArmed = true; }
 function applyResume(){
-  if(resumeTarget === null) return;
-  if(audio.duration && resumeTarget >= audio.duration - 2){ settleResume(); return; }
-  if(Math.abs(audio.currentTime - resumeTarget) < 1.5){ settleResume(); return; }
-  if(resumeTries++ > 24){ settleResume(); return; }
-  if(pendingSeek === null) pendingSeek = resumeTarget;
-  applySeek();
-  seek.value = Math.floor(resumeTarget*10); curTime.textContent = fmt(resumeTarget);
-  syncSpokenState('auto');
+  if(resumeTarget === null || !MP3) return;
+  if(resumeTarget < dur() - 2) seekTo(resumeTarget);
+  syncSpokenState('auto'); settleResume();
 }
 function userNavigated(){ settleResume(); saveProgress(true); }
-audio.addEventListener('loadedmetadata', () => { seek.max = Math.floor(audio.duration*10); durTime.textContent = fmt(audio.duration); audio.playbackRate = parseFloat(speedEl.value); applyResume(); });
-audio.addEventListener('canplay', applyResume); audio.addEventListener('loadeddata', applyResume); audio.addEventListener('playing', applyResume);
-audio.addEventListener('timeupdate', () => { if(resumeTarget !== null && audio.currentTime > 0.3) applyResume(); });
-audio.addEventListener('play', applyResume);
-audio.addEventListener('seeked', () => { if(resumeTarget !== null && Math.abs(audio.currentTime - resumeTarget) < 1.5) settleResume(); syncSpokenState(false); saveProgress(); });
+audio.addEventListener('loadedmetadata', () => { seek.max = Math.floor(dur()*10); durTime.textContent = fmt(dur()); audio.playbackRate = parseFloat(speedEl.value); });
+audio.addEventListener('loadeddata', () => { syncSpokenState(false); saveProgress(); });
 let lastSaveAt = 0;
 audio.addEventListener('timeupdate', () => { const now = Date.now(); if(now - lastSaveAt > 3000){ lastSaveAt = now; saveProgress(); } });
 audio.addEventListener('ended', () => { try { localStorage.setItem(DONE_KEY, '1'); } catch(e){} saveProgress(true); });
@@ -306,26 +317,7 @@ textEl.addEventListener('click', e => {
   if(audio.paused) startPlay();
 });
 
-// ---- audio source: a service-worker URL with byte ranges (iOS seeks reliably); blob URL as fallback ----
-async function audioURL(plain){
-  try {
-    if('serviceWorker' in navigator && 'caches' in window){
-      await navigator.serviceWorker.register('sw.js');
-      const reg = await navigator.serviceWorker.ready;
-      if(!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, {once:true}); setTimeout(r, 1500); });
-      // first visit on this device: the worker isn't controlling yet, so reload once and let it take over (iOS can't seek a blob)
-      if(!navigator.serviceWorker.controller){ let tried = null; try { tried = sessionStorage.getItem('dlg-swr'); } catch(e){}
-        if(!tried){ try { sessionStorage.setItem('dlg-swr', '1'); } catch(e){} location.reload(); return new Promise(() => {}); } }
-      if(navigator.serviceWorker.controller){
-        const path = new URL('__audio/' + SLUG + '.mp3', location.href).pathname;
-        const c = await caches.open('dlg-audio');
-        await c.put(path, new Response(plain, {headers: {'Content-Type': 'audio/mpeg'}}));
-        return path + '?v=' + (document.documentElement.dataset.v || '');
-      }
-    }
-  } catch(e){}
-  return URL.createObjectURL(new Blob([plain], {type:'audio/mpeg'}));
-}
+
 
 // ---- boot (encrypted: data/<slug>.bin holds {dialogue, timing}; audio/<slug>.bin the mp3) ----
 (async () => {
@@ -352,9 +344,11 @@ async function audioURL(plain){
       } else buf = await res.arrayBuffer();
       const plain = await decryptBuf(key, buf);
       audio.preload = 'auto';
-      audioBase = await audioURL(plain); audio.src = audioBase;
+      MP3 = new Uint8Array(plain); FR = indexMp3(MP3); totalDur = (FR.length - K0) * FD - DELAY;
+      fullURL = URL.createObjectURL(new Blob([MP3], {type:'audio/mpeg'})); base = 0; audio.src = fullURL;
+      seek.max = Math.floor(totalDur*10); durTime.textContent = fmt(totalDur);
       player.classList.remove('silent'); setBuf(false);
-      if(resumeTarget !== null && pendingSeek === null) seekTo(resumeTarget); else applySeek();
+      if(resumeTarget !== null) applyResume(); else if(pendingSeek !== null) seekTo(pendingSeek);
     } catch(err){ setBuf(false); note.textContent = 'Audio didn’t load — tap to retry'; note.style.cursor = 'pointer'; note.onclick = e => { e.stopPropagation(); loadAudio(); }; }
   }
   loadAudio();
