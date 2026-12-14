@@ -226,3 +226,7 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 .sec .line{transition:opacity 1.6s ease;}
 .sec.intro .line{opacity:.25;}
 @media (prefers-reduced-motion:reduce){ .sec .line,.sec h2::after{transition:none;} }
+
+/* no zoom: inputs at 16px stop iOS zooming on focus; manipulation stops double-tap zoom */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px!important}
