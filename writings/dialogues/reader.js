@@ -103,8 +103,17 @@ function scrollIntoReading(el, behavior){
 }
 let autoFollowSuspended = false, resumeHideTimer = null;
 function headAt(t){ for(let k = heads.length - 1; k >= 0; k--){ const H = heads[k]; if(H.start === null || H.start > t) continue; const fw = flatWords[H.first]; return (fw && t < fw.start) ? k : -1; } return -1; }
+let introSec = null;
+function setIntro(hk, t){
+  const sec = hk >= 0 ? heads[hk].el.parentElement : null;
+  if(introSec && introSec !== sec){ introSec.classList.remove('intro'); }
+  introSec = sec; if(!sec) return;
+  const H = heads[hk], fw = flatWords[H.first], p = fw ? Math.min(1, Math.max(0, (t - H.start) / Math.max(0.5, fw.start - H.start))) : 1;
+  sec.classList.add('intro'); sec.style.setProperty('--p', p.toFixed(3));
+}
 function updateHighlight(){
   const hk = headAt(audio.currentTime);
+  setIntro(hk, audio.currentTime);
   if(hk >= 0){
     if(activeHead !== hk){ activeHead = hk; setActiveSeg(heads[hk].el); if(!autoFollowSuspended) scrollIntoReading(hk === 0 && heads[0].start === 0 ? $('hTitle') : heads[hk].el); }
     return;
@@ -132,7 +141,7 @@ function syncSpokenState(scrollBehavior){
   flatWords.forEach((w,i) => { w.el.classList.remove('current','spoken'); if(i<idx) w.el.classList.add('spoken'); if(i===idx) w.el.classList.add('current'); });
   setActiveSeg(idx>=0 ? flatWords[idx].seg : null);
   lastIdx = idx; autoFollowSuspended = false; hideResumeBtn();
-  activeHead = -1; const hk = headAt(audio.currentTime);
+  activeHead = -1; const hk = headAt(audio.currentTime); setIntro(hk, audio.currentTime);
   if(hk >= 0){ activeHead = hk; setActiveSeg(heads[hk].el); }
   const tgt = hk >= 0 ? (hk === 0 && heads[0].start === 0 ? $('hTitle') : heads[hk].el) : (idx >= 0 ? flatWords[idx].seg : null);
   if(scrollBehavior && tgt) scrollIntoReading(tgt, scrollBehavior === true ? 'smooth' : scrollBehavior);
@@ -304,6 +313,9 @@ async function audioURL(plain){
       await navigator.serviceWorker.register('sw.js');
       const reg = await navigator.serviceWorker.ready;
       if(!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, {once:true}); setTimeout(r, 1500); });
+      // first visit on this device: the worker isn't controlling yet, so reload once and let it take over (iOS can't seek a blob)
+      if(!navigator.serviceWorker.controller){ let tried = null; try { tried = sessionStorage.getItem('dlg-swr'); } catch(e){}
+        if(!tried){ try { sessionStorage.setItem('dlg-swr', '1'); } catch(e){} location.reload(); return new Promise(() => {}); } }
       if(navigator.serviceWorker.controller){
         const path = new URL('__audio/' + SLUG + '.mp3', location.href).pathname;
         const c = await caches.open('dlg-audio');

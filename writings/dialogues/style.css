@@ -45,8 +45,8 @@ header .source:empty{display:none;}
 header .orn{display:block;width:120px;height:12px;margin:22px auto 0;}
 
 main{--fs:1.32rem;}
-.sec{margin:38px 0 0;}
-.sec h2{font-family:var(--display);font-style:italic;font-weight:400;font-size:1.45rem;color:var(--ink);margin:0 0 18px;line-height:1.25;
+.sec{margin:56px 0 0;}
+.sec h2{font-family:var(--display);font-style:italic;font-weight:400;font-size:1.45rem;color:var(--ink);margin:0 0 34px;line-height:1.25;position:relative;
   display:flex;align-items:baseline;gap:.55em;}
 .sec h2 .n{font-family:var(--display);font-style:normal;font-weight:300;font-size:1.05rem;color:var(--gold);min-width:1.6em;text-align:right;margin-left:-2.15em;}
 @media (max-width:620px){ .sec h2 .n{margin-left:0;min-width:0;text-align:left;} }
@@ -219,3 +219,10 @@ body.wordhl .word.current{background:var(--word-hl);color:var(--ink);box-shadow:
 .toc a.pending:active{background:none;}
 
 #hBook .bsub{display:block;margin-top:6px;font-family:var(--display);font-size:1rem;font-weight:400;font-style:italic;letter-spacing:0;text-transform:none;color:var(--ink-dim);}
+
+/* section intro: while the Reader announces a section, its heading draws a line in time with the audio and the dialogue waits, dimmed */
+.sec h2::after{content:'';position:absolute;left:0;bottom:-14px;height:1px;width:calc(var(--p,0) * 100%);background:var(--gold);opacity:0;transition:opacity 1.2s ease;}
+.sec.intro h2::after{opacity:.75;}
+.sec .line{transition:opacity 1.6s ease;}
+.sec.intro .line{opacity:.25;}
+@media (prefers-reduced-motion:reduce){ .sec .line,.sec h2::after{transition:none;} }
