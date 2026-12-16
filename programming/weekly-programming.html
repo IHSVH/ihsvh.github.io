@@ -1362,6 +1362,346 @@ const MOBILITY_DESCRIPTIONS = {
 
 const WEEKS = [
   {
+    weekOf: '2026-12-14',
+    cycleWeek: 1,
+    partial: 'Thu-Sat from board photos; not yet posted on SugarWOD',
+    days: [
+      {
+        id: 'monday', name: 'Monday', lift: 'Snatch',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 10:00) Snatch Strength EMOM' },
+          { t: 'sub', v: 'Build to a Heavy Load' },
+          '1 Power or Squat Snatch',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 3:00' },
+          { gap: 1 },
+          { t: 'section', v: '(13:00 – 35:00) 22:00 Cap' },
+          { t: 'rounds', v: '-5 Rounds-' },
+          '30 Double Unders',
+          '6 Power Snatches (95, 115, 135)',
+          '12 Box Jump Step Downs (24", 20")',
+          '6 Burpees',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 1 Snatch' },
+          '5 Reps @ 40%',
+          '5 Reps @ 45%',
+          '5 Reps @ 50%',
+          '3 Reps @ 55%',
+          '3 Reps @ 60%',
+          '3 Reps @ 65%',
+          '1 Rep @ 70%',
+          '1 Rep @ 75%',
+          '1 Rep @ 80%',
+          { gap: 1 },
+          'Or 4 × 6 @ 70%'
+        ]
+      },
+      {
+        id: 'tuesday', name: 'Tuesday', lift: 'Bench Press',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'sub', v: 'Teams of 3 · 1 Working at a Time' },
+          { gap: 1 },
+          { t: 'rounds', v: '-3 Rounds-' },
+          '60 Bench Press (55%)',
+          '45 Cal Bike',
+          '60 Single Arm DB Floor Press (R/L = 2) (You Choose a Heavy Weight)',
+          '45 Butterfly Sit Ups',
+          '30 Wall Ball Push Ups',
+          '30 Ring Rows',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          'R2: 45 Bench Press (65%)',
+          'R3: 30 Bench Press (75%)',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 1 Bench Press' },
+          '5 Reps @ 40%',
+          '5 Reps @ 45%',
+          '5 Reps @ 50%',
+          '3 Reps @ 55%',
+          '3 Reps @ 60%',
+          '3 Reps @ 65%',
+          '1 Rep @ 70%',
+          '1 Rep @ 75%',
+          '1 Rep @ 80%',
+          { gap: 1 },
+          'Or 4 × 6 @ 70%'
+        ]
+      },
+      {
+        id: 'wednesday', name: 'Wednesday', lift: 'Front Squat',
+        cap: '30:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 10:00) Front Squat Strength' },
+          { t: 'sub', v: 'Week 1 of 5, 3, 1 · or 4 × 6 @ 70%' },
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 2:00' },
+          { gap: 1 },
+          { t: 'section', v: '(12:00 – 30:00) 18:00 AMRAP' },
+          '10 Cal Ski',
+          '8 Strict Chin Ups',
+          '6 Front Squats (60%)',
+          '10 Cal Row',
+          '8 Pull Ups',
+          '4 Front Squats (65%)',
+          '10 Cal Bike',
+          '3/2 Muscle Ups (Ring or Bar)',
+          '2 Front Squats (70%)',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 1 Front Squat' },
+          '5 Reps @ 40%',
+          '5 Reps @ 45%',
+          '5 Reps @ 50%',
+          '3 Reps @ 55%',
+          '3 Reps @ 60%',
+          '3 Reps @ 65%',
+          '1 Rep @ 70%',
+          '1 Rep @ 75%',
+          '1 Rep @ 80%',
+          { gap: 1 },
+          'Or 4 × 6 @ 70%'
+        ]
+      },
+      {
+        id: 'thursday', name: 'Thursday', lift: 'Deadlift',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'rounds', v: '-3 Rounds-' },
+          '16 Alt. Single DB Box Step Ups (R/L = 2) (24", 20") (You Choose a Heavy Weight)',
+          '12 Toes to Bar',
+          { t: 'sub', v: '9-6-3' },
+          'Deadlift (70-75-80%)',
+          '3 Rope Climbs',
+          '9 Box-Overs (24", 20")',
+          '12 Cal Bike',
+          "120' Farmer's Carry (You Choose a Heavy Weight)",
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:30' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 1 Deadlift' },
+          '5 Reps @ 40%',
+          '5 Reps @ 45%',
+          '5 Reps @ 50%',
+          '3 Reps @ 55%',
+          '3 Reps @ 60%',
+          '3 Reps @ 65%',
+          '1 Rep @ 70%',
+          '1 Rep @ 75%',
+          '1 Rep @ 80%',
+          { gap: 1 },
+          'Or 4 × 6 @ 70%'
+        ]
+      },
+      {
+        id: 'friday', name: 'Friday', lift: 'Shoulder to Overhead',
+        cap: '30:00', capLabel: 'Clock',
+        workout: [
+          { t: 'rounds', v: '-5 Rounds-' },
+          '500-400-300-200-100m Row',
+          '20-18-16-12-10 Push Press (95, 115, 135)',
+          '20 Sit Ups',
+          "15 Wall Balls (20/14) (10', 9')",
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 1 Strict Press' },
+          '5 Reps @ 40%',
+          '5 Reps @ 45%',
+          '5 Reps @ 50%',
+          '3 Reps @ 55%',
+          '3 Reps @ 60%',
+          '3 Reps @ 65%',
+          '1 Rep @ 70%',
+          '1 Rep @ 75%',
+          '1 Rep @ 80%',
+          { gap: 1 },
+          'Or 4 × 6 @ 70%'
+        ]
+      },
+      {
+        id: 'saturday', name: 'Saturday', lift: 'Back Squat',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'sub', v: 'Teams of 2 · 1 Working at a Time' },
+          { t: 'sub', v: 'Down & Up' },
+          { gap: 1 },
+          '30 Back Squats (60-65%)',
+          '1000m Bike',
+          '60 Air Squats',
+          '30 Reverse Burpees',
+          '30 Burpees',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Week 1 Back Squat' },
+          '5 Reps @ 40%',
+          '5 Reps @ 45%',
+          '5 Reps @ 50%',
+          '3 Reps @ 55%',
+          '3 Reps @ 60%',
+          '3 Reps @ 65%',
+          '1 Rep @ 70%',
+          '1 Rep @ 75%',
+          '1 Rep @ 80%',
+          { gap: 1 },
+          'Or 4 × 6 @ 70%'
+        ]
+      }
+    ]
+  },
+  {
+    weekOf: '2026-12-07',
+    cycleWeek: '1RM',
+    days: [
+      {
+        id: 'monday', name: 'Monday', lift: 'Back Squat',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 10:00) Back Squat Strength' },
+          { t: 'sub', v: '4-3-2-2-3-4' },
+          'Back Squat – Build to a Heavy Load',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 3:00' },
+          { gap: 1 },
+          { t: 'section', v: '(13:00 – 35:00) 22:00 Cap' },
+          { t: 'rounds', v: '-10 Rounds-' },
+          '5 Back Squats (45-50%)',
+          '7 Cal Bike',
+          '10 Alt. Reverse Lunge Box Step Ups (24", 20") (R/L = 2)',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Find a 1 Rep Max — Back Squat' },
+          { t: 'sub', v: 'Current max: 315 lb · or rest' }
+        ]
+      },
+      {
+        id: 'tuesday', name: 'Tuesday', lift: 'Clean',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'sub', v: 'Teams of 3 · 1 Working at a Time' },
+          { gap: 1 },
+          { t: 'sub', v: '45-36-30-24-18' },
+          'Cal Row',
+          'Pull Ups',
+          { t: 'sub', v: '30-24-18-12-6' },
+          'Power Cleans (95, 115, 135)',
+          '**Add 10-20 lb each round',
+          { gap: 1 },
+          '12 Bar Muscle Ups',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest :30' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Find a 1 Rep Max — Clean' },
+          { t: 'sub', v: 'Current max: 245 lb · or rest' }
+        ]
+      },
+      {
+        id: 'wednesday', name: 'Wednesday', lift: 'Bench Press',
+        cap: '30:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 8:00) Bench Press Strength' },
+          { t: 'sub', v: '4 × 4' },
+          'Single Arm DB Bench Press (You Choose a Heavy Weight) (4/Arm)',
+          'Single Arm Ring Rows (4/Arm)',
+          'Barbell Bench Press (50-55%)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 2:00' },
+          { gap: 1 },
+          { t: 'section', v: '(10:00 – 30:00) 20:00 Cap' },
+          { t: 'section', v: 'Buy In: 100 Double Unders' },
+          { gap: 1 },
+          { t: 'sub', v: '3-5-7-9' },
+          'Bench Press (60%)',
+          'Strict Pull Ups',
+          'Diamond Push Ups',
+          'Ring Dips (RX+Strict)',
+          { gap: 1 },
+          { t: 'section', v: 'Cash Out: 100 Double Unders' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Find a 1 Rep Max — Bench Press' },
+          { t: 'sub', v: 'Current max: 225 lb · or rest' }
+        ]
+      },
+      {
+        id: 'thursday', name: 'Thursday', lift: 'Front Squat',
+        cap: '32:00', capLabel: 'Clock',
+        workout: [
+          { t: 'section', v: '(0:00 – 8:00) Overhead Squat Strength' },
+          { t: 'sub', v: 'Build to a Heavy Overhead Squat or Work on Technique' },
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 2:00' },
+          { gap: 1 },
+          { t: 'section', v: '(10:00 – 32:00) 22:00 AMRAP' },
+          '12 Box-Overs (24", 20")',
+          '8 Russian KB Swings (45, 55, 70)',
+          '6 Overhead Squats (75, 95, 115)',
+          '8 Toes to Rings',
+          '12 Front Rack Lunges (R/L = 2) (Same Weight as Overhead Squats)',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Find a 1 Rep Max — Front Squat' },
+          { t: 'sub', v: 'Current max: 285 lb · or rest' }
+        ]
+      },
+      {
+        id: 'friday', name: 'Friday', lift: 'Deadlift',
+        cap: '32:00', capLabel: 'Clock',
+        workout: [
+          { t: 'title', v: '"Hyrox Fun Friday"' },
+          { t: 'rounds', v: '-5 Rounds-' },
+          '5 Down & Back Runs (200m) (Your choice depending on weather)',
+          "20 Wall Balls (20/14) (10', 9')",
+          '15/10 Cal Ski',
+          '10 Dual KB Deadlifts (70)',
+          '5 Down & Back Runs (200m)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest 1:00' },
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Find a 1 Rep Max — Deadlift' },
+          { t: 'sub', v: 'Current max: 445 lb · or rest' }
+        ]
+      },
+      {
+        id: 'saturday', name: 'Saturday', lift: 'Shoulder to Overhead',
+        cap: '35:00', capLabel: 'Clock',
+        workout: [
+          { t: 'sub', v: 'Teams of 2 · 1 Working at a Time' },
+          { gap: 1 },
+          '1000m Bike',
+          '30 Handstand Push Ups',
+          '30 Box Jumps (24", 20")',
+          '30 Shoulder to Overhead (50% of 1 RM Clean & Jerk)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest :30' },
+          { gap: 1 },
+          '800m Bike',
+          '24 Dual DB Shoulder to Overhead (You Choose a Heavy Weight)',
+          '24 Squat Jumps to Plate (45 lb Pen Plate)',
+          '24 Shoulder to Overhead (55%)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest :30' },
+          { gap: 1 },
+          '600m Bike',
+          '18 Handstand Push Ups',
+          '18 Box Jumps (24", 20")',
+          '18 Shoulder to Overhead (60%)',
+          { gap: 1 },
+          { t: 'rest', v: 'Rest :30' },
+          { gap: 1 },
+          '400m Bike',
+          '12 Dual DB Shoulder to Overhead',
+          '12 Squat Jumps to Plate',
+          '12 Shoulder to Overhead (65%)',
+          { gap: 1 },
+          { t: 'strength-h', v: 'Strength: Find a 1 Rep Max — Strict Press' },
+          { t: 'sub', v: 'Current max: 125 lb · or rest' }
+        ]
+      }
+    ]
+  },
+  {
     weekOf: '2026-11-30',
     cycleWeek: 6,
     days: [
@@ -11356,19 +11696,24 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
   bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+(?:Hang\\s+)?(?:Power\\s+)?Cleans?', 'i'), 'Barbell Hang Power Clean', 'Hang Clean');
   bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+Thrusters?', 'i'), 'Barbell Thrusters', 'Overhead Squat');
   bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+Front Squats?', 'i'), 'Barbell Front Squats', 'Front Squat');
+  bar(new RegExp(MOD_PRE + '(?:DB|KB)\\s+Deadlifts?', 'i'), 'Barbell Deadlifts', 'Deadlift');
   if (liftKey === 'Strict Press' && new RegExp(MOD_PRE + 'DB\\s+Strict Press', 'i').test(s)) {   // day's lift is already pressing: keep movements diverse
     s = s.replace(new RegExp(MOD_PRE + 'DB\\s+Strict Press', 'i'), 'Handle Push-Ups').replace(/\s*\((?:You Choose[^)]*)\)/i, '');
     flags.judgment = true; s += ' \u2020'; swapped = true;
   }
   bar(new RegExp(MOD_PRE + 'DB\\s+Strict Press', 'i'), 'Barbell Strict Press', 'Strict Press');
+  if (liftKey === 'Bench Press' && new RegExp(MOD_PRE + 'DB\\s+Floor Press', 'i').test(s)) {   // bench day: keep pressing diverse
+    s = s.replace(new RegExp(MOD_PRE + 'DB\\s+Floor Press', 'i'), 'Ring Rows').replace(/\s*\(R\/L\s*=\s*2\)/i, '').replace(/\s*\((?:You Choose[^)]*)\)/i, '');
+    flags.judgment = true; s += ' †'; swapped = true;
+  }
   bar(new RegExp(MOD_PRE + 'DB\\s+Floor Press', 'i'), 'Barbell Floor Press', 'Bench Press');
   bar(new RegExp(MOD_PRE + 'DB\\s+(?:Crush Grip\\s+)?Bench Press', 'i'), 'Barbell Bench Press', 'Bench Press');
   if (!swapped) {                                   // barbell lines already in the WOD: 50-60% of max
     const key = modLiftKey(s);
     if (key) {
-      const pm = s.match(/\((\d+)(?:-(\d+))?%\)/);
+      const pm = s.match(/\((\d+(?:-\d+)*)%\)/);
       if (pm) {
-        const hiP = +(pm[2] || pm[1]);
+        const hiP = Math.max.apply(null, pm[1].split('-').map(Number));
         if (hiP > 60) s = s.replace(pm[0], '(50-60%)');
         loads.push({ lift: key, load: modR5(MOD_MAX[key] * Math.min(hiP, 60) / 100), cap: MOD_CAP[key], line: s });
       } else {
@@ -11381,6 +11726,7 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
       }
     }
   }
+  if (/^\*\*\s*Add\b.*\bround/i.test(s)) { flags.judgment = true; return '** Keep one weight every round (no adding load) †'; }
   if (/^\*\*.*\bloads\b/i.test(s) && modLiftKey(s)) {
     const k = modLiftKey(s), lo = modR5(MOD_MAX[k] * 0.5), hi = Math.min(modR5(MOD_MAX[k] * 0.6), MOD_CAP[k]);
     loads.push({ lift: k, load: hi, cap: MOD_CAP[k], line: s });
@@ -11402,20 +11748,26 @@ function modLine(s0, slot, liftKey, technique, loads, flags) {
   }
   const J = () => { flags.judgment = true; return ' †'; };
   if (/\bPlank\b/i.test(s) && !/Forearm/i.test(s)) s = s.replace(/Plank/i, 'Forearm Plank') + J();   // keeps wrists out of extension
+  if (/Reverse\s+Lunges?\s+Box\s+Step[- ]?Ups?/i.test(s)) { s = s.replace(/(?:Alt\.?\s*)?Reverse\s+Lunges?\s+Box\s+Step[- ]?Ups?/i, 'Alt. Box Step-Ups') + J(); swapped = true; }   // already loads the ankle: plain step-ups
   if (/Reverse\s+(?:(?:Single|Dual)\s+)?(?:DB\s+)?Lunges?/i.test(s)) {   // loads the ankle (dorsiflexion) without a dumbbell or a step back
     s = s.replace(/(?:Alt\.?\s*)?(?:(?:Single|Dual)\s+)?(?:DB\s+)?(?:Deficit\s+)?Reverse\s+(?:(?:Single|Dual)\s+)?(?:DB\s+)?Lunges?/i, 'Split Squats with Plate Rotation') + J(); swapped = true;
   }
   if (/Heels?[- ]Elevated/i.test(s)) s = s.replace(/Heels?[- ]Elevated\s+(Goblet\s+Squats?)/i, '$1 (flat foot)') + J();   // heel raise leaves the ankle plantarflexed under load
   if (!swapped && /\b(?:DB|KB)\b/.test(s)) { flags.open = true; s += ' ‡'; }
   if (/Double[- ]?Unders?/i.test(s)) s = s.replace(/\d*\s*Double[- ]?Unders?/i, 'Bike, Ski or Row (replaces jump rope; match the working time, about 7/10)') + J();   // dynamic cardio -> bike/ski/row
-  s = s.replace(/Box Jumps?(?:\s+Step Downs?)?/i, 'Box Step-Ups');
+  s = s.replace(/Box Jumps?\s+Step Downs?/i, 'Box Step-Ups (step down)').replace(/Box Jumps?/i, 'Box Step-Ups');
   if (/Box-?Overs?/i.test(s)) s = s.replace(/Box-?Overs?/i, 'Box Step-Overs') + J();
   if (/Farmer'?s Carry/i.test(s)) s = s.replace(/Farmer'?s Carry/i, 'Front-Rack, Sandbag or Yoke Carry');
   else if (/Single Arm\s+(?:DB\s+)?OH Carry/i.test(s)) s = s.replace(/Single Arm\s+(?:DB\s+)?OH Carry/i, 'Front-Rack, Sandbag or Yoke Carry') + J();
+  if (/Butterfly\s+Sit[- ]?Ups?/i.test(s)) s = s.replace(/Butterfly\s+Sit[- ]?Ups?/i, 'Sit Ups');   // no butterfly in the block
+  if (/Wall Ball Push[- ]?Ups?/i.test(s)) s = s.replace(/Wall Ball Push[- ]?Ups?/i, 'Push Ups') + J();   // ball under the hands = unstable wrist extension
+  if (/Diamond Push[- ]?Ups?/i.test(s)) s = s.replace(/Diamond Push[- ]?Ups?/i, 'Close-Grip Push Ups') + J();   // diamond hands load the wrist in extension
   if (/Handstand Walk/i.test(s)) s = 'Handstand Hold on Parallettes or Handles (scale time to stay clean)' + J();
   else if (/Handstand Push[- ]?Ups?/i.test(s)) s += ' (Parallettes or Handles)';
   else if (/Push[- ]?Ups?/i.test(s) && s.indexOf('Parallettes') < 0 && !/Handle Push/i.test(s)) s += ' (Parallettes or Handles)';
-  s = s.replace(/(Strict\s+)?\b(Chest to Bar Pull Ups?|Pull Ups?|Chin Ups?|Toes to Bar|Bar Muscle Ups?|Ring Muscle Ups?|Muscle Ups?|Ring Dips?)\b/gi,
+  if (/\d+(?:\/\d+)?\s*(?:(?:Strict\s+)?(?:Bar|Ring)\s+)?Muscle[- ]?Ups?/i.test(s)) s = s.replace(/(\d+)(?:\/\d+)?\s*(?:(?:Strict\s+)?(?:Bar|Ring)\s+)?Muscle[- ]?Ups?(?:\s*\([^)]*\))?/i, '$1 Strict Pull Ups') + J();   // false grip + transition: strict pull-ups at the same reps
+  s = s.replace(/\s*\(RX\+\s*Strict\)/i, '');
+  s = s.replace(/(Strict\s+)?\b(Chest to Bar Pull Ups?|Pull Ups?|Chin Ups?|Toes to (?:Bar|Rings?)|Bar Muscle Ups?|Ring Muscle Ups?|Muscle Ups?|Ring Dips?)\b/gi,
     (m, pre, mv) => (pre ? m : 'Strict ' + mv));
   return s;
 }
@@ -11435,7 +11787,9 @@ function modWod(day, week, loads, flags) {
     }
     if (l.gap) { out.push(l); continue; }
     if (l.t === 'section') { slot = /strength|barbell complex/i.test(l.v) && !/&\s*Form/i.test(l.v); slotNote = false;
-      if (/\bRuns?\b/i.test(l.v)) { flags.judgment = true; out.push({ t: 'section', v: l.v.replace(/\bRuns?\b/i, 'Bike, Ski or Row') + ' \u2020' }); } else out.push(l);
+      if (/\bRuns?\b/i.test(l.v)) { flags.judgment = true; out.push({ t: 'section', v: l.v.replace(/\bRuns?\b/i, 'Bike, Ski or Row') + ' †' }); }
+      else if (/Double[- ]?Unders?/i.test(l.v)) { flags.judgment = true; out.push({ t: 'section', v: l.v.replace(/\d*\s*Double[- ]?Unders?/i, 'Bike, Ski or Row (replaces jump rope; match the working time, about 7/10)') + ' †' }); }
+      else out.push(l);
       continue; }
     if (l.t === 'rest') { slot = false; out.push(l); continue; }
     if (l.t === 'sub' && slot) {
